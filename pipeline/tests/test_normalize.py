@@ -133,3 +133,65 @@ def test_zip_state_disambiguation_ashburn_va():
     assert merged[0].state == "VA"
 
 
+def test_global_deduplication_and_null_island_rejection():
+    raw = [
+        RawFacility(
+            source="peeringdb",
+            source_id="pdb-ld5",
+            name="Equinix LD5 Slough",
+            operator="Equinix",
+            country="GB",
+            state="Berkshire",
+            city="Slough",
+            lat=51.5225,
+            lng=-0.6295,
+            priority=82,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="atlas-ld5",
+            name="Equinix LD5",
+            operator="Equinix, Inc.",
+            country="United Kingdom",
+            state="England",
+            city="Slough",
+            lat=51.5226,
+            lng=-0.6294,
+            priority=62,
+        ),
+        RawFacility(
+            source="peeringdb",
+            source_id="pdb-ty2",
+            name="Equinix TY2 Tokyo",
+            operator="Equinix",
+            country="JP",
+            state="Tokyo",
+            city="Tokyo",
+            lat=35.6261,
+            lng=139.7495,
+            priority=82,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="null-island",
+            name="Broken Null Island",
+            operator="BadGeo",
+            country="DE",
+            state="",
+            lat=0.0,
+            lng=0.0,
+            priority=62,
+        ),
+    ]
+    merged = deduplicate_facilities(raw)
+    assert len(merged) == 2
+    gb = next(f for f in merged if f.country == "GB")
+    jp = next(f for f in merged if f.country == "JP")
+    assert gb.country_name == "United Kingdom"
+    assert gb.region == "Europe"
+    assert len(gb.sources) == 2
+    assert jp.country_name == "Japan"
+    assert jp.region == "Asia-Pacific"
+
+
+

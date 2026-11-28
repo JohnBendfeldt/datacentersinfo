@@ -152,6 +152,7 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
         actions.append({
             "id": f"dct-{action_id}",
             "jurisdiction": str(row.get("jurisdiction") or state)[:160],
+            "country": "US",
             "state": state,
             "county": row.get("county"),
             "lat": lat,
@@ -179,7 +180,6 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
         proj_name = (row.get("project_name") or "").strip()
         if scope == "local" and state != "US" and lat is not None and lng is not None and (proj_name or (operator and (mw or inv))):
             display_name = proj_name or f"{operator} {row.get('jurisdiction', '')} Campus".strip()
-            # Filter out generic ordinance names
             if not re.search(r"\b(moratorium|ordinance|text amendment|zoning|rate case|resolution)\b", display_name, re.I):
                 project_facilities.append(
                     RawFacility(
@@ -187,6 +187,7 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
                         source_id=f"dct-proj-{action_id}",
                         name=display_name,
                         operator=operator,
+                        country="US",
                         state=state,
                         county=row.get("county"),
                         city=row.get("jurisdiction") if "county" not in str(row.get("jurisdiction") or "").lower() else None,
@@ -206,8 +207,21 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
                 )
 
     logger.info(
-        "Collected %d civic actions and %d proposed/contested project records from DataCenterTracker.org",
+        "Collected %d U.S. civic actions and %d proposed/contested project records from DataCenterTracker.org",
         len(actions),
         len(project_facilities),
     )
     return actions, project_facilities
+
+
+def load_global_civic_actions() -> list[dict[str, Any]]:
+    import json
+    from ..config import SEED_DIR
+
+    path = SEED_DIR / "global_civic_actions.json"
+    if not path.exists():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    logger.info("Loaded %d curated international civic actions & moratoriums", len(rows))
+    return rows
+

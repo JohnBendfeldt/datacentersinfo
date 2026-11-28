@@ -1,21 +1,21 @@
-# DataCentersInfo — U.S. Data Center Atlas & Community Reception Index
+# DataCentersInfo — Global Data Center Atlas & Community Reception Index
 
 **Live Domain:** [datacentersinfo.com](https://datacentersinfo.com)
 
-An open-source, centralized U.S. data center intelligence platform that maps thousands of operating, under-construction, proposed, and cancelled data centers nationwide, lets anyone enter their address to find the closest facilities by distance, and scores local **Resistance vs. Welcoming** sentiment through a transparent, source-cited **Community Reception Index (CRI)**.
+An open-source, centralized **global data center intelligence platform** mapping **7,100+ data centers across 140 countries** (including all 50 U.S. states + DC). Anyone worldwide can enter their address, city, or postal code to find the closest data centers by distance, switch between crisp markers and a **Resistance vs. Welcoming heat map**, and inspect a transparent, source-cited **Community Reception Index (CRI)** built from local activism, legislation, polling, Reddit discussions, and local news.
 
 ---
 
 ## Key Features
 
-- **Centralized U.S. Data Center Database (`data/processed/atlas.sqlite`):** Spatial deduplication & normalization across DOE/PNNL's IM3 Open Source Data Center Atlas, PeeringDB, ATLAS (Global Data Center Map), flagship 2025–2026 hyperscale campuses, and proposed/cancelled sites from civic filings.
-- **Address-to-Nearest Distance Lookup:** Type any U.S. street address, city, or ZIP code (via U.S. Census Bureau Geocoder + OpenStreetMap Nominatim fallback) or use your location to rank the closest data centers with exact miles/km, 10/25/50-mile radius rings, and visual connectors.
-- **Resistance vs. Welcoming Heat Map:** Toggle seamlessly between crisp clustered markers, a **dual diverging WebGL heat map** (Crimson Resistance hotspots vs. Emerald Welcoming hubs), Resistance-only, Welcoming-only, Facility Density, and a live **Civic Actions & Moratoriums** overlay.
-- **Community Reception Index (CRI — 0 to 100):** Transparent four-pillar scoring model with confidence tiers and clickable primary sources:
-  1. **Local Activism & Civic Actions (35%)** — Moratoriums, zoning denials/approvals, lawsuits, petitions, and opposition groups within 25 miles ([DataCenterTracker.org](https://datacentertracker.org/), CC BY 4.0).
-  2. **State & Local Legislation / Tax Policy (25%)** — 50-state data center sales-tax exemption & guardrail registry plus live state/federal bills (with optional LegiScan & OpenStates API hooks).
-  3. **Public Opinion Polling (20%)** — Verified 2025–2026 national & state surveys (Gallup, Annenberg, Change Research, Economist/YouGov, UT Texas Politics Project, WaPo/Schar, VCU, CBS Exit Polls, CSG syntheses) with explicit scope badges.
-  4. **Popular Sentiment: Reddit, Complaints & Local News (20%)** — Automated ingestion across 30+ U.S. state/metro subreddits (Reddit OAuth API / Arctic Shift public archive) and 24 state Google News RSS feeds classified by topic (`power_bills`, `water_usage`, `noise_light`, `zoning_farmland`, `environmental`, `transparency_nda`, `moratorium_ban`, `jobs_tax_revenue`).
+- **Centralized Global Data Center Database (`data/processed/atlas.sqlite`):** Spatial deduplication & ISO-3166 normalization across **PeeringDB** (with automatic **CAIDA** daily archive fallback), **ATLAS Global Data Center Map**, **DOE/PNNL IM3 Open Source Atlas**, flagship 2025–2026 global & U.S. hyperscale campuses, and proposed/cancelled projects from civic filings.
+- **Worldwide Address-to-Nearest Distance Lookup:** Enter any street address, city, postal code, or coordinates worldwide (via OpenStreetMap Nominatim + Photon global fallback) or use browser geolocation to rank the closest data centers in miles or kilometers with 10/25/50-mile radius rings and visual connector lines.
+- **Resistance vs. Welcoming Heat Map & Navigation Controls:** Toggle seamlessly between clustered markers, a **dual diverging WebGL heat map** (Terracotta Crimson Resistance hotspots vs. Forest Teal Welcoming hubs), Resistance-only, Welcoming-only, Facility Density, and a live **Civic Actions & Moratoriums** overlay — complete with a floating `+` / `−` / `↺` zoom dock, keyboard `+`/`-` shortcuts, and one-click **World / U.S. / Europe / APAC / LATAM** camera jumps.
+- **Community Reception Index (CRI — 0 to 100):** Neutral four-pillar scoring model with confidence tiers and clickable primary sources:
+  1. **Local Activism & Civic Actions (35%)** — Distance-weighted matching (within 25 miles / 40 km) of moratoriums, grid freezes, zoning denials/approvals, lawsuits, petitions, and opposition groups from [DataCenterTracker.org](https://datacentertracker.org/) (CC BY 4.0) plus curated international actions (Dublin, Netherlands, Spain, Chile, Uruguay, Mexico, Malaysia, South Korea, Sydney, UAE, India).
+  2. **Legislation & Policy (25%)** — **46 national regulatory & grid-policy profiles** (EU, UK, Ireland, Netherlands, Germany, Nordics, APAC, LATAM, MENA) combined with full **50-state U.S. tax-exemption & guardrail tracking** (with optional LegiScan & OpenStates API hooks).
+  3. **Public Opinion Polling (20%)** — Verified 2025–2026 global, regional, national, and U.S. state surveys (Pew Global 25-nation survey, UK Telehouse, Savanta/Beyond Fossil Fuels EU poll, Gallup, Annenberg, Change Research, Economist/YouGov, UT Texas, WaPo/Schar, VCU, CBS Exit Polls, CSG) with explicit scope badges and automatic weight adjustment for regional/global baselines.
+  4. **Popular Sentiment: Reddit, Complaints & Local News (20%)** — Automated ingestion across 45+ U.S. and international subreddits (`r/ireland`, `r/Dublin`, `r/thenetherlands`, `r/germany`, `r/singapore`, `r/malaysia`, `r/australia`, `r/chile`, `r/nova`, `r/texas`, etc.) and 40 global news markets classified by topic (`power_bills`, `water_usage`, `noise_light`, `zoning_farmland`, `environmental`, `transparency_nda`, `moratorium_ban`, `jobs_tax_revenue`).
 - **Automated Weekly Data Refresh & Static/API Dual Mode:** Runs 100% standalone static on GitHub Pages / Cloudflare Pages / Vercel (`web/public/data/`) *and* ships an optional zero-dependency REST API (`api/server.py`) directly over `atlas.sqlite`.
 
 ---
@@ -25,18 +25,19 @@ An open-source, centralized U.S. data center intelligence platform that maps tho
 ```text
 us-datacenter-atlas/
 ├── data/
-│   ├── schema.sql                # Canonical centralized SQLite schema
-│   ├── seed/                     # Verified polls, 50-state policy profiles, landmark campuses
+│   ├── schema.sql                # Canonical global SQLite schema (countries + U.S. states)
+│   ├── seed/                     # 46 country policies, 50-state policies, global/US civic actions, polls, landmarks
 │   └── processed/                # Generated atlas.sqlite + GeoJSON/JSON exports
 ├── pipeline/
 │   ├── src/atlas_pipeline/
-│   │   ├── collectors/           # IM3, PeeringDB, ATLAS, DataCenterTracker, LegiScan/OpenStates, Reddit, News
-│   │   ├── normalize.py          # State/operator normalization, Haversine & spatial deduplication
+│   │   ├── countries.py          # ISO 3166-1 alpha-2 country & world-region normalizer
+│   │   ├── collectors/           # PeeringDB (+CAIDA mirror), ATLAS, IM3, DataCenterTracker, Reddit, News
+│   │   ├── normalize.py          # Global & U.S. coordinate validation, operator normalization & spatial dedup
 │   │   ├── sentiment.py          # Transparent domain sentiment & complaint-topic classifier
-│   │   ├── scoring.py            # 4-pillar Community Reception Index (CRI) engine
-│   │   ├── export.py             # Generates web-optimized GeoJSON/JSON artifacts
+│   │   ├── scoring.py            # Hierarchical global 4-pillar Community Reception Index (CRI) engine
+│   │   ├── export.py             # Generates web-optimized global GeoJSON/JSON artifacts
 │   │   └── cli.py                # CLI entry point (`python -m atlas_pipeline run`)
-│   └── tests/                    # Pytest suite (normalization, sentiment, CRI scoring)
+│   └── tests/                    # Pytest suite (global & U.S. normalization, sentiment, CRI scoring, API)
 ├── api/
 │   └── server.py                 # Optional local REST API over data/processed/atlas.sqlite
 ├── web/                          # Vite + React + TypeScript + MapLibre GL JS + Vanilla CSS
@@ -48,21 +49,21 @@ us-datacenter-atlas/
 
 ## Quick Start
 
-### 1. Run the Centralized Data Pipeline
+### 1. Run the Centralized Global Data Pipeline
 ```bash
 pip install -r pipeline/requirements.txt
 
-# Run full ingestion -> deduplication -> CRI scoring -> GeoJSON/JSON export
+# Run full global ingestion -> deduplication -> CRI scoring -> GeoJSON/JSON export
 PYTHONPATH=pipeline/src python3 -m atlas_pipeline run
 
 # Force a fresh network fetch (bypassing 24h cache in data/raw/)
 PYTHONPATH=pipeline/src python3 -m atlas_pipeline run --refresh
 
-# View database summary stats
+# View global database summary stats (top countries & run counts)
 PYTHONPATH=pipeline/src python3 -m atlas_pipeline stats
 ```
 
-> **Optional Live API Keys:** Copy `.env.example` to `.env` and set `LEGISCAN_API_KEY`, `OPENSTATES_API_KEY`, or `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` to augment the zero-key open collectors.
+> **Optional Live API Keys:** Copy `.env.example` to `.env` and set `PEERINGDB_API_KEY`, `LEGISCAN_API_KEY`, `OPENSTATES_API_KEY`, or `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` to augment the zero-key open collectors.
 
 ### 2. Launch the Interactive Map App
 ```bash
@@ -76,10 +77,11 @@ npm run dev
 python3 api/server.py
 # Endpoints:
 #   GET /api/health
-#   GET /api/nearby?lat=39.0438&lng=-77.4874&radius=25&limit=20
+#   GET /api/nearby?lat=53.3498&lng=-6.2603&radius=25&limit=20
 #   GET /api/facilities/<facility_id>
+#   GET /api/countries
 #   GET /api/states
-#   GET /api/sentiment?state=VA&type=reddit
+#   GET /api/sentiment?country=IE&type=reddit
 ```
 
 ### 4. Run Tests
@@ -95,13 +97,13 @@ Every facility receives a score from **0** (*Strongly Resistant*) to **100** (*S
 
 | CRI Range | Tier | Interpretation |
 | --- | --- | --- |
-| **0 – 29** | Strongly Resistant | Active local moratoriums/bans, permit denials, lawsuits, cancelled projects, or strong opposition |
-| **30 – 43** | Leaning Resistant | Active zoning/ratepayer pushback, restrictive policy shift, or opposing local sentiment |
+| **0 – 29** | Strongly Resistant | Active local moratoriums/grid bans, permit denials, lawsuits, cancelled projects, or strong opposition |
+| **30 – 43** | Leaning Resistant | Active zoning/grid/ratepayer pushback, restrictive policy shift, or opposing local sentiment |
 | **44 – 56** | Mixed / Contested | Competing incentives and local concerns, pending decisions, or balanced reception |
-| **57 – 69** | Leaning Welcoming | Active state tax incentives, established operations, and low local friction |
-| **70 – 100** | Strongly Welcoming | Generous pro-buildout policy framework, local approvals, and supportive community sentiment |
+| **57 – 69** | Leaning Welcoming | Active national/state incentives, established operations, and low local friction |
+| **70 – 100** | Strongly Welcoming | Generous pro-buildout policy framework, sovereign AI/grid support, and welcoming community sentiment |
 
-Every score includes a **Confidence Tier** (`High`, `Medium`, `Baseline`) reflecting how much local facility/county evidence was matched vs. state/national context, and links directly to upstream primary sources.
+Every score includes a **Confidence Tier** (`High`, `Medium`, `Baseline`) reflecting how much local facility/regional evidence was matched vs. national/global context, and links directly to upstream primary sources.
 
 ---
 

@@ -236,10 +236,11 @@ a {
   display: inline-block;
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: 10.5px;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .brand-actions {
@@ -813,10 +814,112 @@ a {
   color: var(--ink-primary);
 }
 
+/* Floating Vertical Zoom & Reset Navigation Dock */
+.map-nav-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.nav-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.nav-dock-btn:hover {
+  background: var(--bg-hover);
+}
+
+.nav-dock-btn:active {
+  background: var(--hairline);
+}
+
+.nav-dock-divider {
+  width: 24px;
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* Global Region Quick-Jump Strip */
+.region-jump-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-sm);
+  pointer-events: auto;
+}
+
+.region-jump-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.region-jump-btn:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+/* Regions Tab Sub-Toggle (Countries vs. U.S. States) */
+.regions-subtoggle {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
+}
+
+.regions-subtoggle-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.regions-subtoggle-btn.active {
+  background: var(--accent-action);
+  color: var(--accent-action-ink);
+}
+
 /* Bottom-Right Legend */
 .map-legend {
   position: absolute;
-  right: 54px;
+  right: 14px;
   bottom: 30px;
   z-index: 16;
   width: 274px;
@@ -1267,6 +1370,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11.5px;
   color: var(--ink-muted);
 }

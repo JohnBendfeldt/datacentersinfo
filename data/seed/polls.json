@@ -1,7 +1,8 @@
 [
   {
     "id": "gallup-national-2026-03",
-    "scope": "national",
+    "scope": "country",
+    "country": "US",
     "state": null,
     "county": null,
     "pollster": "Gallup",
@@ -17,7 +18,8 @@
   },
   {
     "id": "annenberg-national-2026-08",
-    "scope": "national",
+    "scope": "country",
+    "country": "US",
     "state": null,
     "county": null,
     "pollster": "Annenberg Public Policy Center / SSRS",
@@ -33,7 +35,8 @@
   },
   {
     "id": "change-research-national-2026-04",
-    "scope": "national",
+    "scope": "country",
+    "country": "US",
     "state": null,
     "county": null,
     "pollster": "Change Research",
@@ -49,7 +52,8 @@
   },
   {
     "id": "economist-yougov-national-2026-08",
-    "scope": "national",
+    "scope": "country",
+    "country": "US",
     "state": null,
     "county": null,
     "pollster": "The Economist / YouGov",
@@ -65,7 +69,8 @@
   },
   {
     "id": "heatmap-national-2026-02",
-    "scope": "national",
+    "scope": "country",
+    "country": "US",
     "state": null,
     "county": null,
     "pollster": "Heatmap News / Public Opinion Survey",
@@ -80,8 +85,60 @@
     "url": "https://www.aei.org/domestic-policy/technology-and-innovation/the-political-backlash-to-data-centers/"
   },
   {
+    "id": "telehouse-uk-2026-09",
+    "scope": "country",
+    "country": "GB",
+    "state": null,
+    "county": null,
+    "pollster": "Telehouse UK Public Survey",
+    "title": "UK Public Attitudes Toward Data Centres & Digital Infrastructure",
+    "field_date": "2026-09-25",
+    "sample_size": 2000,
+    "margin_of_error": 2.2,
+    "support_pct": 37.0,
+    "oppose_pct": 15.0,
+    "neutral_pct": 48.0,
+    "question_summary": "37% of UK adults view data centers as having a positive impact (down from 48% in 2024) vs. 15% negative (up from 4%) and 48% neutral/unclear.",
+    "url": "https://datacentre.solutions/news/23875-uk-public-more-aware-of-data-centres-but-trust-and-understanding-decline"
+  },
+  {
+    "id": "savanta-europe-2025-10",
+    "scope": "regional",
+    "country": "EU",
+    "state": null,
+    "county": null,
+    "pollster": "Savanta / Beyond Fossil Fuels",
+    "title": "European Public Attitudes on Limiting Data Centre Energy & Water Impacts",
+    "field_date": "2025-10-27",
+    "sample_size": 5000,
+    "margin_of_error": 1.5,
+    "support_pct": 24.0,
+    "oppose_pct": 62.0,
+    "neutral_pct": 14.0,
+    "question_summary": "Large majority of respondents across European hubs favor strict rules limiting new data centers' energy, water, and grid impacts.",
+    "url": "https://beyondfossilfuels.org/work/most-europeans-polled-want-rules-to-limit-new-data-centres-impacts-on-energy-water-and-economy/"
+  },
+  {
+    "id": "pew-global-ai-2025-10",
+    "scope": "global",
+    "country": null,
+    "state": null,
+    "county": null,
+    "pollster": "Pew Research Center (25-Nation Global Survey)",
+    "title": "How People Around the World View AI & Digital Infrastructure",
+    "field_date": "2025-10-15",
+    "sample_size": 28000,
+    "margin_of_error": 1.5,
+    "support_pct": 34.0,
+    "oppose_pct": 42.0,
+    "neutral_pct": 24.0,
+    "question_summary": "Global 25-nation baseline showing cautious public reception toward rapid AI infrastructure expansion, with stronger optimism in APAC/India and higher caution in Europe & North America.",
+    "url": "https://www.pewresearch.org/global/2025/10/15/how-people-around-the-world-view-ai/"
+  },
+  {
     "id": "ut-texas-2026-06",
     "scope": "state",
+    "country": "US",
     "state": "TX",
     "county": null,
     "pollster": "University of Texas / Texas Politics Project",
@@ -98,6 +155,7 @@
   {
     "id": "virginia-valcv-2026-06",
     "scope": "state",
+    "country": "US",
     "state": "VA",
     "county": null,
     "pollster": "Virginia LCV / Commonwealth Survey",
@@ -114,6 +172,7 @@
   {
     "id": "wapo-schar-virginia-2026-03",
     "scope": "state",
+    "country": "US",
     "state": "VA",
     "county": null,
     "pollster": "Washington Post / Schar School",
@@ -130,6 +189,7 @@
   {
     "id": "emerson-pennsylvania-2025-11",
     "scope": "state",
+    "country": "US",
     "state": "PA",
     "county": null,
     "pollster": "Emerson College Polling (cited by CSG)",
@@ -146,6 +206,7 @@
   {
     "id": "drcc-michigan-2026-02",
     "scope": "state",
+    "country": "US",
     "state": "MI",
     "county": null,
     "pollster": "DRCC Michigan Survey (cited by CSG)",
@@ -162,6 +223,7 @@
   {
     "id": "pollfish-arizona-2025-02",
     "scope": "state",
+    "country": "US",
     "state": "AZ",
     "county": null,
     "pollster": "HostingAdvice / Pollfish (cited by CSG)",
@@ -178,6 +240,7 @@
   {
     "id": "pollfish-california-2025-02",
     "scope": "state",
+    "country": "US",
     "state": "CA",
     "county": null,
     "pollster": "HostingAdvice / Pollfish (cited by CSG)",
@@ -194,6 +257,7 @@
   {
     "id": "pollfish-newyork-2025-02",
     "scope": "state",
+    "country": "US",
     "state": "NY",
     "county": null,
     "pollster": "HostingAdvice / Pollfish (cited by CSG)",
@@ -210,6 +274,7 @@
   {
     "id": "cbs-exit-ohio-2026-11",
     "scope": "state",
+    "country": "US",
     "state": "OH",
     "county": null,
     "pollster": "CBS News / Midterm Exit Poll & Ballot Results",
@@ -226,6 +291,7 @@
   {
     "id": "cbs-exit-georgia-2026-11",
     "scope": "state",
+    "country": "US",
     "state": "GA",
     "county": null,
     "pollster": "CBS News / 2026 Election Voter Polling",

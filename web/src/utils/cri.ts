@@ -25,17 +25,17 @@ export const STATUS_LABELS: Record<FacilityStatus, string> = {
 };
 
 export const INCENTIVE_LABELS: Record<string, string> = {
-  active_generous: 'Active Generous Tax Incentives',
+  active_generous: 'Active Generous Tax / Grid Incentives',
   active_with_guardrails: 'Active Incentives w/ Guardrails',
-  under_review: 'Incentives Under Review',
-  paused_or_repealed: 'Incentives Paused / Curbed',
-  none_or_moratorium: 'No Incentives / Moratorium',
+  under_review: 'Policy & Grid Access Under Review',
+  paused_or_repealed: 'Incentives Curbed / Grid Restrictions',
+  none_or_moratorium: 'Moratorium / Strict Expansion Cap',
 };
 
 export const CONFIDENCE_LABELS: Record<ConfidenceTier, string> = {
   high: 'High Local Signal',
   medium: 'Moderate Local Signal',
-  baseline: 'State & National Baseline',
+  baseline: 'National / Regional Baseline',
 };
 
 const ISSUE_LABEL_MAP: Record<string, string> = {

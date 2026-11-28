@@ -178,13 +178,36 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                 conn.close()
             return
 
+        if parsed.path == "/api/countries":
+            conn = get_db()
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT f.country, f.country_name, f.region, COUNT(f.id) AS facility_count,
+                           ROUND(AVG(c.cri_score), 1) AS avg_cri, cp.incentive_status, cp.policy_score
+                    FROM facilities f
+                    JOIN cri_scores c ON f.id = c.facility_id
+                    LEFT JOIN country_policies cp ON f.country = cp.country
+                    GROUP BY f.country
+                    ORDER BY facility_count DESC
+                    """
+                ).fetchall()
+                self._send_json(200, {"countries": [dict(r) for r in rows]})
+            finally:
+                conn.close()
+            return
+
         if parsed.path == "/api/sentiment":
+            country_filter = (params.get("country", [""])[0] or "").upper()
             state_filter = (params.get("state", [""])[0] or "").upper()
             source_type = (params.get("type", [""])[0] or "").lower()
             limit = min(100, max(1, int(params.get("limit", ["40"])[0])))
             conn = get_db()
             try:
                 clauses, args = [], []
+                if country_filter:
+                    clauses.append("country = ?")
+                    args.append(country_filter)
                 if state_filter:
                     clauses.append("state = ?")
                     args.append(state_filter)
@@ -206,7 +229,7 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                 conn.close()
             return
 
-        self._send_json(404, {"error": "Unknown endpoint", "endpoints": ["/api/health", "/api/nearby", "/api/facilities/<id>", "/api/states", "/api/sentiment"]})
+        self._send_json(404, {"error": "Unknown endpoint", "endpoints": ["/api/health", "/api/nearby", "/api/facilities/<id>", "/api/countries", "/api/states", "/api/sentiment"]})
 
 
 def main() -> None:

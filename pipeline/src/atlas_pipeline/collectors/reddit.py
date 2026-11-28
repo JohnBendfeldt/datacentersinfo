@@ -1,10 +1,4 @@
-"""Multi-strategy Reddit collector for local community discussions, complaints & activism.
-
-Supports:
-1. Official Reddit OAuth API when REDDIT_CLIENT_ID + REDDIT_CLIENT_SECRET are set.
-2. Public Arctic Shift Reddit archive API (with date bounding & polite circuit breaker).
-3. Indexed Reddit RSS search across data center complaint & economic topics.
-"""
+"""Multi-strategy global Reddit collector for community discussions, complaints & activism."""
 
 from __future__ import annotations
 
@@ -21,7 +15,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-from ..config import STATE_CENTROIDS, STATE_SUBREDDITS, US_STATES, USER_AGENT
+from ..config import GLOBAL_SUBREDDITS, STATE_CENTROIDS, STATE_SUBREDDITS, US_STATES, USER_AGENT
 from ..sentiment import classify_text
 from .http_cache import _cache_path, fetch_json, fetch_text
 
@@ -29,30 +23,33 @@ logger = logging.getLogger(__name__)
 
 ARCTIC_SHIFT_SEARCH_URL = "https://arctic-shift.photon-reddit.com/api/posts/search"
 DC_RELEVANCE_RE = re.compile(
-    r"\b(data\s*centers?|hyperscale|server\s*farm|stargate|colossus|digital\s*gateway)\b",
+    r"\b(data\s*cent(?:er|re)s?|hyperscale|server\s*farm|stargate|colossus|digital\s*gateway)\b",
     re.I,
 )
 
-# City/region keywords to infer US state from general Reddit thread titles
 CITY_TO_STATE: dict[str, str] = {
-    "loudoun": "VA", "ashburn": "VA", "prince william": "VA", "northern virginia": "VA", "nova": "VA", "henrico": "VA",
-    "dallas": "TX", "abilene": "TX", "ercot": "TX", "austin": "TX", "san antonio": "TX", "brownsville": "TX",
-    "atlanta": "GA", "fayetteville": "GA", "coweta": "GA", "dekalb": "GA",
-    "columbus": "OH", "new albany": "OH", "aep ohio": "OH", "cleveland": "OH",
-    "new carlisle": "IN", "indianapolis": "IN", "fort wayne": "IN",
-    "pittsburgh": "PA", "dlc": "PA", "duquesne": "PA", "philadelphia": "PA", "allentown": "PA", "montour": "PA",
-    "phoenix": "AZ", "tucson": "AZ", "goodyear": "AZ", "mesa": "AZ", "maricopa": "AZ",
-    "mount pleasant": "WI", "milwaukee": "WI", "dane county": "WI", "madison": "WI",
-    "memphis": "TN", "knoxville": "TN", "nashville": "TN", "tva": "TN",
-    "council bluffs": "IA", "des moines": "IA", "cedar rapids": "IA",
-    "hillsboro": "OR", "boardman": "OR", "portland": "OR",
-    "salt lake": "UT", "eagle mountain": "UT", "tooele": "UT",
-    "cheyenne": "WY", "reno": "NV", "las vegas": "NV", "omaha": "NE",
-    "charlotte": "NC", "raleigh": "NC", "duke energy": "NC",
-    "seattle": "WA", "spokane": "WA", "quincy": "WA",
-    "pjm": "VA", "dominion": "VA", "comed": "IL", "chicago": "IL",
-    "silicon valley": "CA", "santa clara": "CA", "imperial county": "CA",
-    "richland parish": "LA", "baton rouge": "LA", "minneapolis": "MN", "detroit": "MI",
+    "loudoun": "VA", "ashburn": "VA", "prince william": "VA", "northern virginia": "VA", "nova": "VA",
+    "dallas": "TX", "abilene": "TX", "ercot": "TX", "austin": "TX", "brownsville": "TX",
+    "atlanta": "GA", "fayetteville": "GA", "columbus": "OH", "new albany": "OH", "aep ohio": "OH",
+    "new carlisle": "IN", "indianapolis": "IN", "pittsburgh": "PA", "dlc": "PA", "duquesne": "PA",
+    "phoenix": "AZ", "tucson": "AZ", "goodyear": "AZ", "mount pleasant": "WI", "dane county": "WI",
+    "memphis": "TN", "knoxville": "TN", "council bluffs": "IA", "hillsboro": "OR", "salt lake": "UT",
+    "cheyenne": "WY", "reno": "NV", "charlotte": "NC", "seattle": "WA", "dominion": "VA",
+}
+
+GLOBAL_KEYWORDS_TO_COUNTRY: dict[str, tuple[str, str | None]] = {
+    "ireland": ("IE", "Dublin"), "dublin": ("IE", "Dublin"), "eirgrid": ("IE", "Dublin"),
+    "uk": ("GB", None), "britain": ("GB", None), "london": ("GB", "London"), "england": ("GB", None),
+    "netherlands": ("NL", None), "amsterdam": ("NL", "Amsterdam"), "zeewolde": ("NL", "Zeewolde"),
+    "germany": ("DE", None), "frankfurt": ("DE", "Frankfurt"),
+    "france": ("FR", None), "paris": ("FR", "Paris"), "marseille": ("FR", "Marseille"),
+    "spain": ("ES", None), "madrid": ("ES", "Madrid"), "aragon": ("ES", "Aragón"),
+    "canada": ("CA", None), "quebec": ("CA", "Quebec"), "alberta": ("CA", "Alberta"), "toronto": ("CA", "Toronto"),
+    "australia": ("AU", None), "sydney": ("AU", "Sydney"), "melbourne": ("AU", "Melbourne"),
+    "singapore": ("SG", "Singapore"), "malaysia": ("MY", None), "johor": ("MY", "Johor"),
+    "japan": ("JP", None), "tokyo": ("JP", "Tokyo"), "india": ("IN", None), "mumbai": ("IN", "Mumbai"),
+    "brazil": ("BR", None), "chile": ("CL", "Santiago"), "uruguay": ("UY", None), "mexico": ("MX", None),
+    "europe": ("EU", None),
 }
 
 
@@ -76,15 +73,28 @@ def _parse_rfc2822_date(raw: str | None) -> str | None:
         return None
 
 
-def _infer_state_and_city(text: str, default_state: str = "US") -> tuple[str, str | None]:
+def _infer_location(text: str, default_country: str = "US", default_state: str | None = None) -> tuple[str, str | None, str | None]:
     lower = text.lower()
+    for kw, (cc, city) in GLOBAL_KEYWORDS_TO_COUNTRY.items():
+        if re.search(rf"\b{re.escape(kw)}\b", lower):
+            return cc, None, city
     for city_kw, st in CITY_TO_STATE.items():
         if re.search(rf"\b{re.escape(city_kw)}\b", lower):
-            return st, city_kw.title() if len(city_kw) > 3 else None
+            return "US", st, city_kw.title() if len(city_kw) > 3 else None
     for code, name in US_STATES.items():
         if re.search(rf"\b{re.escape(name.lower())}\b", lower):
-            return code, None
-    return default_state, None
+            return "US", code, None
+    return default_country, default_state, None
+
+
+def _all_subreddit_targets() -> list[tuple[str, str, str | None, str | None]]:
+    """Return (subreddit, country, us_state, city_hint)."""
+    targets: list[tuple[str, str, str | None, str | None]] = []
+    for sub, state, city in STATE_SUBREDDITS:
+        targets.append((sub, "US", None if state == "US" else state, city))
+    for sub, country, city in GLOBAL_SUBREDDITS:
+        targets.append((sub, country, None, city))
+    return targets
 
 
 def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
@@ -111,11 +121,11 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
 
     items: list[dict[str, Any]] = []
     headers = {"Authorization": f"bearer {token}", "User-Agent": ua}
-    for sub, state, city in STATE_SUBREDDITS:
+    for sub, country, state, city in _all_subreddit_targets():
         try:
             resp = requests.get(
                 f"https://oauth.reddit.com/r/{sub}/search",
-                params={"q": '"data center"', "restrict_sr": "1", "sort": "new", "limit": limit_per_sub},
+                params={"q": '"data center" OR "data centre"', "restrict_sr": "1", "sort": "new", "limit": limit_per_sub},
                 headers=headers,
                 timeout=15,
             )
@@ -128,7 +138,7 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
                 if not title or not DC_RELEVANCE_RE.search(f"{title} {body}"):
                     continue
                 score, label, topics = classify_text(title, body)
-                lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35))
+                lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35)) if (country == "US" and state) else (None, None)
                 items.append({
                     "id": _make_id("reddit", str(post.get("id") or title)),
                     "source_type": "reddit",
@@ -137,6 +147,7 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
                     "snippet": body[:320] if body else None,
                     "url": f"https://www.reddit.com{post.get('permalink', '')}",
                     "published_at": _iso_from_epoch(post.get("created_utc")),
+                    "country": country,
                     "state": state,
                     "city_or_county": city,
                     "lat": lat,
@@ -148,7 +159,7 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
                 })
         except Exception as exc:
             logger.debug("Reddit OAuth error for r/%s: %s", sub, exc)
-    logger.info("Collected %d Reddit posts via official OAuth API", len(items))
+    logger.info("Collected %d global Reddit posts via OAuth API", len(items))
     return items
 
 
@@ -157,16 +168,16 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
     seen_urls: set[str] = set()
     consecutive_failures = 0
 
-    for sub, state, city in STATE_SUBREDDITS:
+    for sub, country, state, city in _all_subreddit_targets():
         cache_key = f"arctic_reddit_{sub}"
         is_cached = (not refresh) and _cache_path(cache_key, suffix=".json").exists()
         if not is_cached and consecutive_failures >= 3:
-            # Respect upstream rate limit / circuit break for remaining uncached subreddits
             continue
 
+        query_term = "data centre" if country in ("IE", "GB", "AU", "SG") else "data center"
         url = (
             f"{ARCTIC_SHIFT_SEARCH_URL}?subreddit={quote_plus(sub)}"
-            f"&query={quote_plus('data center')}&after=2025-01-01&limit={limit_per_sub}"
+            f"&query={quote_plus(query_term)}&after=2025-01-01&limit={limit_per_sub}"
         )
         payload = fetch_json(url, cache_key, refresh=refresh, max_age_hours=72, timeout=12)
         if not payload or not isinstance(payload.get("data"), list):
@@ -193,7 +204,7 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
             seen_urls.add(post_url)
 
             score, label, topics = classify_text(title, body[:500])
-            lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35))
+            lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35)) if (country == "US" and state) else (None, None)
             engagement = max(0, int(post.get("score") or 0)) + max(0, int(post.get("num_comments") or 0))
 
             items.append({
@@ -204,6 +215,7 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 "snippet": body[:320] if body else None,
                 "url": post_url,
                 "published_at": _iso_from_epoch(post.get("created_utc")),
+                "country": country,
                 "state": state,
                 "city_or_county": city,
                 "lat": lat,
@@ -214,28 +226,31 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 "topics": topics,
             })
         if not is_cached:
-            time.sleep(0.6)
+            time.sleep(0.5)
 
-    logger.info("Collected %d Reddit discussions via Arctic Shift archive", len(items))
+    logger.info("Collected %d global Reddit discussions via Arctic Shift archive", len(items))
     return items
 
 
 def _collect_indexed_reddit_rss(*, refresh: bool = False) -> list[dict[str, Any]]:
-    queries = [
-        'site:reddit.com "data center" electricity',
-        'site:reddit.com "data center" moratorium',
-        'site:reddit.com "data center" water',
-        'site:reddit.com "data center" noise',
-        'site:reddit.com "data center" Virginia',
-        'site:reddit.com "data center" Ohio',
-        'site:reddit.com "data center" Texas',
+    queries: list[tuple[str, str]] = [
+        ('site:reddit.com "data center" electricity', "US"),
+        ('site:reddit.com "data center" moratorium', "US"),
+        ('site:reddit.com "data center" water', "US"),
+        ('site:reddit.com "data center" noise', "US"),
+        ('site:reddit.com "data centre" Ireland', "IE"),
+        ('site:reddit.com "data centre" UK', "GB"),
+        ('site:reddit.com "data center" Europe', "EU"),
+        ('site:reddit.com "data center" Canada', "CA"),
+        ('site:reddit.com "data center" Australia', "AU"),
+        ('site:reddit.com "data center" Malaysia', "MY"),
     ]
     items: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
 
-    for idx, q in enumerate(queries):
+    for idx, (q, default_country) in enumerate(queries):
         url = f"https://news.google.com/rss/search?q={quote_plus(q)}&hl=en-US&gl=US&ceid=US:en"
-        xml_text = fetch_text(url, f"gnews_reddit_v3_{idx}", refresh=refresh, max_age_hours=24, timeout=15, suffix=".xml")
+        xml_text = fetch_text(url, f"gnews_reddit_g_{idx}", refresh=refresh, max_age_hours=24, timeout=15, suffix=".xml")
         if not xml_text:
             continue
         try:
@@ -243,7 +258,7 @@ def _collect_indexed_reddit_rss(*, refresh: bool = False) -> list[dict[str, Any]
         except ET.ParseError:
             continue
 
-        for elem in root.findall(".//item")[:35]:
+        for elem in root.findall(".//item")[:25]:
             raw_title = (elem.findtext("title") or "").strip()
             link = (elem.findtext("link") or "").strip()
             pub_date = _parse_rfc2822_date(elem.findtext("pubDate"))
@@ -257,18 +272,19 @@ def _collect_indexed_reddit_rss(*, refresh: bool = False) -> list[dict[str, Any]
                 continue
             seen_titles.add(key)
 
-            state, city = _infer_state_and_city(title, default_state="US")
+            country, state, city = _infer_location(title, default_country=default_country)
             score, label, topics = classify_text(title)
-            lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35))
+            lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35)) if (country == "US" and state) else (None, None)
 
             items.append({
                 "id": _make_id("reddit-rss", key),
                 "source_type": "reddit",
-                "source_name": f"Reddit ({state})" if state != "US" else "Reddit (US)",
+                "source_name": f"Reddit ({state or country})",
                 "title": title[:220],
                 "snippet": None,
                 "url": link,
                 "published_at": pub_date,
+                "country": country,
                 "state": state,
                 "city_or_county": city,
                 "lat": lat,
@@ -279,7 +295,7 @@ def _collect_indexed_reddit_rss(*, refresh: bool = False) -> list[dict[str, Any]
                 "topics": topics,
             })
 
-    logger.info("Collected %d indexed Reddit discussions via RSS", len(items))
+    logger.info("Collected %d indexed global Reddit discussions via RSS", len(items))
     return items
 
 
@@ -291,7 +307,6 @@ def collect_reddit_discussions(*, refresh: bool = False) -> list[dict[str, Any]]
     arctic_items = _collect_arctic_shift(refresh=refresh)
     rss_items = _collect_indexed_reddit_rss(refresh=refresh)
 
-    # Deduplicate by normalized title across Arctic Shift + RSS
     merged: list[dict[str, Any]] = []
     seen: set[str] = set()
     for item in arctic_items + rss_items:

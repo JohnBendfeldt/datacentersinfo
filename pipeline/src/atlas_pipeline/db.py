@@ -52,6 +52,7 @@ def finish_pipeline_run(
 ) -> None:
     counts = {
         "facilities": conn.execute("SELECT COUNT(*) FROM facilities").fetchone()[0],
+        "countries": conn.execute("SELECT COUNT(DISTINCT country) FROM facilities").fetchone()[0],
         "actions": conn.execute("SELECT COUNT(*) FROM civic_actions").fetchone()[0],
         "sentiment": conn.execute("SELECT COUNT(*) FROM sentiment_items").fetchone()[0],
         "polls": conn.execute("SELECT COUNT(*) FROM polls").fetchone()[0],
@@ -59,14 +60,16 @@ def finish_pipeline_run(
     conn.execute(
         """
         UPDATE pipeline_runs
-        SET finished_at = ?, status = ?, facilities_count = ?, actions_count = ?,
-            sentiment_count = ?, polls_count = ?, notes = COALESCE(?, notes)
+        SET finished_at = ?, status = ?, facilities_count = ?, countries_count = ?,
+            actions_count = ?, sentiment_count = ?, polls_count = ?,
+            notes = COALESCE(?, notes)
         WHERE id = ?
         """,
         (
             utc_now_iso(),
             status,
             counts["facilities"],
+            counts["countries"],
             counts["actions"],
             counts["sentiment"],
             counts["polls"],

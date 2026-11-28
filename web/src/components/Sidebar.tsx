@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   ChevronLeft,
-  Compass,
   ExternalLink,
+  Globe2,
   Info,
   LocateFixed,
   MapPin,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type {
   AtlasMetadata,
+  CountrySummary,
   FacilityFeature,
   FacilityWithDistance,
   FilterState,
@@ -32,6 +33,8 @@ interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
   onOpenMethodology: () => void;
+  addressText: string;
+  onChangeAddressText: (val: string) => void;
   userLocation: UserLocation | null;
   geocoding: boolean;
   geocodeError: string | null;
@@ -47,19 +50,24 @@ interface SidebarProps {
   nearestList: FacilityWithDistance[];
   selectedFacilityId: string | null;
   onSelectFacility: (feature: FacilityFeature) => void;
+  countriesSummary: CountrySummary[];
+  onSelectCountry: (countrySummary: CountrySummary) => void;
   statesSummary: StateSummary[];
   onSelectState: (stateSummary: StateSummary) => void;
   sentimentItems: SentimentItem[];
   metadata: AtlasMetadata | null;
 }
 
-type ActiveTab = 'facilities' | 'pulse' | 'states';
-type StateSort = 'count' | 'resistant' | 'welcoming';
+type ActiveTab = 'facilities' | 'pulse' | 'regions';
+type RegionView = 'countries' | 'states';
+type RegionSort = 'count' | 'resistant' | 'welcoming';
 
 export function Sidebar({
   collapsed,
   onToggleCollapse,
   onOpenMethodology,
+  addressText,
+  onChangeAddressText,
   userLocation,
   geocoding,
   geocodeError,
@@ -75,16 +83,18 @@ export function Sidebar({
   nearestList,
   selectedFacilityId,
   onSelectFacility,
+  countriesSummary,
+  onSelectCountry,
   statesSummary,
   onSelectState,
   sentimentItems,
   metadata,
 }: SidebarProps) {
-  const [addressText, setAddressText] = useState('');
   const [activeTab, setActiveTab] = useState<ActiveTab>('facilities');
+  const [regionView, setRegionView] = useState<RegionView>('countries');
   const [pulseFilter, setPulseFilter] = useState<'all' | 'reddit' | 'news'>('all');
   const [pulseTone, setPulseTone] = useState<'all' | 'resistant' | 'welcoming'>('all');
-  const [stateSort, setStateSort] = useState<StateSort>('count');
+  const [regionSort, setRegionSort] = useState<RegionSort>('count');
   const [showFilters, setShowFilters] = useState(true);
 
   const handleSubmit = (e: FormEvent) => {
@@ -98,12 +108,20 @@ export function Sidebar({
     if (userLocation) {
       return nearestList.slice(0, 80);
     }
-    // Surface flagship landmark campuses and multi-source facilities first for national overview
+    // Surface flagship global & U.S. campuses and multi-source facilities first
     const sorted = [...visibleFacilities].sort((a, b) => {
       const isLandA = a.properties.id.startsWith('landmark-') ? 1000 : 0;
       const isLandB = b.properties.id.startsWith('landmark-') ? 1000 : 0;
-      const scoreA = isLandA + (a.properties.mw ? Math.min(400, a.properties.mw * 0.2) : 0) + a.properties.srcN * 25 + Math.min(80, a.properties.nAct * 8);
-      const scoreB = isLandB + (b.properties.mw ? Math.min(400, b.properties.mw * 0.2) : 0) + b.properties.srcN * 25 + Math.min(80, b.properties.nAct * 8);
+      const scoreA =
+        isLandA +
+        (a.properties.mw ? Math.min(400, a.properties.mw * 0.2) : 0) +
+        a.properties.srcN * 25 +
+        Math.min(80, a.properties.nAct * 8);
+      const scoreB =
+        isLandB +
+        (b.properties.mw ? Math.min(400, b.properties.mw * 0.2) : 0) +
+        b.properties.srcN * 25 +
+        Math.min(80, b.properties.nAct * 8);
       if (scoreB !== scoreA) return scoreB - scoreA;
       return a.properties.name.localeCompare(b.properties.name);
     });
@@ -115,23 +133,42 @@ export function Sidebar({
       .filter((item) => {
         if (pulseFilter !== 'all' && item.source_type !== pulseFilter) return false;
         if (pulseTone !== 'all' && item.sentiment_label !== pulseTone) return false;
+        if (filters.country && item.country !== filters.country) return false;
         if (filters.state && item.state !== filters.state) return false;
         return true;
       })
       .slice(0, 80);
-  }, [sentimentItems, pulseFilter, pulseTone, filters.state]);
+  }, [sentimentItems, pulseFilter, pulseTone, filters.country, filters.state]);
 
-  const sortedStates = useMemo(() => {
-    const list = [...statesSummary];
-    if (stateSort === 'resistant') {
+  const sortedCountries = useMemo(() => {
+    const list = [...countriesSummary];
+    if (regionSort === 'resistant') {
       list.sort((a, b) => a.avg_cri - b.avg_cri);
-    } else if (stateSort === 'welcoming') {
+    } else if (regionSort === 'welcoming') {
       list.sort((a, b) => b.avg_cri - a.avg_cri);
     } else {
       list.sort((a, b) => b.facility_count - a.facility_count);
     }
     return list;
-  }, [statesSummary, stateSort]);
+  }, [countriesSummary, regionSort]);
+
+  const sortedStates = useMemo(() => {
+    const list = [...statesSummary];
+    if (regionSort === 'resistant') {
+      list.sort((a, b) => a.avg_cri - b.avg_cri);
+    } else if (regionSort === 'welcoming') {
+      list.sort((a, b) => b.avg_cri - a.avg_cri);
+    } else {
+      list.sort((a, b) => b.facility_count - a.facility_count);
+    }
+    return list;
+  }, [statesSummary, regionSort]);
+
+  const activeFilterBadge = filters.state
+    ? `${filters.state}, US`
+    : filters.country
+      ? countriesSummary.find((c) => c.country === filters.country)?.country_name || filters.country
+      : '';
 
   return (
     <>
@@ -147,12 +184,14 @@ export function Sidebar({
         </button>
       )}
 
-      <aside className={`sidebar-rail ${collapsed ? 'collapsed' : ''}`} aria-label="Data center explorer">
+      <aside className={`sidebar-rail ${collapsed ? 'collapsed' : ''}`} aria-label="Global data center explorer">
         <header className="brand-header">
           <div className="brand-title-group">
             <h1>DataCentersInfo</h1>
             <span className="brand-domain">
-              datacentersinfo.com · {metadata ? `${metadata.counts.facilities.toLocaleString()} Sites` : 'U.S. Atlas'}
+              {metadata
+                ? `datacentersinfo.com · ${metadata.counts.facilities.toLocaleString()} Sites · ${metadata.counts.countries_covered} Countries`
+                : 'datacentersinfo.com · Global Atlas'}
             </span>
           </div>
           <div className="brand-actions">
@@ -179,8 +218,8 @@ export function Sidebar({
           </div>
         </header>
 
-        {/* Address-to-Nearest Distance Search */}
-        <section className="address-section" aria-label="Address distance lookup">
+        {/* Global Address-to-Nearest Distance Search */}
+        <section className="address-section" aria-label="Global address distance lookup">
           <form className="address-form" onSubmit={handleSubmit}>
             <div className="address-input-wrap">
               <MapPin size={15} className="address-input-icon" />
@@ -188,16 +227,16 @@ export function Sidebar({
                 id="input-address-search"
                 type="text"
                 className="address-input"
-                placeholder="Enter U.S. address, city, or ZIP…"
+                placeholder="Enter any address, city, or postal code…"
                 value={addressText}
-                onChange={(e) => setAddressText(e.target.value)}
+                onChange={(e) => onChangeAddressText(e.target.value)}
               />
               {addressText && (
                 <button
                   type="button"
                   className="address-clear-btn"
                   onClick={() => {
-                    setAddressText('');
+                    onChangeAddressText('');
                     onClearLocation();
                   }}
                   aria-label="Clear address"
@@ -247,14 +286,14 @@ export function Sidebar({
                   <option value={50}>50 mi</option>
                   <option value={100}>100 mi</option>
                   <option value={250}>250 mi</option>
-                  <option value={0}>All U.S.</option>
+                  <option value={0}>Worldwide</option>
                 </select>
                 <button
                   type="button"
                   className="icon-btn"
                   style={{ width: 24, height: 24 }}
                   onClick={() => {
-                    setAddressText('');
+                    onChangeAddressText('');
                     onClearLocation();
                   }}
                   title="Clear address pin"
@@ -265,14 +304,14 @@ export function Sidebar({
               </div>
             </div>
           ) : (
-            <div className="preset-row" aria-label="Quick data center hubs">
+            <div className="preset-row" aria-label="Quick global data center hubs">
               {PRESET_HUBS.map((hub) => (
                 <button
                   key={hub.short}
                   type="button"
                   className="preset-chip"
                   onClick={() => {
-                    setAddressText(hub.short);
+                    onChangeAddressText(hub.short);
                     onSelectPreset({ lat: hub.lat, lng: hub.lng, label: hub.label });
                   }}
                 >
@@ -304,13 +343,13 @@ export function Sidebar({
             <span>Pulse</span>
           </button>
           <button
-            id="tab-states"
+            id="tab-regions"
             type="button"
-            className={`sidebar-tab ${activeTab === 'states' ? 'active' : ''}`}
-            onClick={() => setActiveTab('states')}
+            className={`sidebar-tab ${activeTab === 'regions' ? 'active' : ''}`}
+            onClick={() => setActiveTab('regions')}
           >
-            <Compass size={13} />
-            <span>States</span>
+            <Globe2 size={13} />
+            <span>Regions</span>
           </button>
         </nav>
 
@@ -323,23 +362,29 @@ export function Sidebar({
                   id="input-filter-query"
                   type="text"
                   className="compact-input filter-search-full"
-                  placeholder="Filter by name, operator (AWS, Meta, Equinix…), or county"
+                  placeholder="Filter by name, operator (AWS, Equinix…), city, or country"
                   value={filters.query}
                   onChange={(e) => onChangeFilters({ query: e.target.value })}
                 />
                 <select
-                  id="select-filter-state"
+                  id="select-filter-country"
                   className="compact-select"
-                  value={filters.state}
-                  onChange={(e) => onChangeFilters({ state: e.target.value })}
-                  aria-label="Filter by state"
+                  value={filters.country}
+                  onChange={(e) => {
+                    const nextCountry = e.target.value;
+                    onChangeFilters({
+                      country: nextCountry,
+                      state: nextCountry === 'US' ? filters.state : '',
+                    });
+                  }}
+                  aria-label="Filter by country"
                 >
-                  <option value="">All States (50 + DC)</option>
-                  {[...statesSummary]
-                    .sort((a, b) => a.state_name.localeCompare(b.state_name))
-                    .map((s) => (
-                      <option key={s.state} value={s.state}>
-                        {s.state_name} ({s.facility_count})
+                  <option value="">All Countries ({countriesSummary.length})</option>
+                  {[...countriesSummary]
+                    .sort((a, b) => a.country_name.localeCompare(b.country_name))
+                    .map((c) => (
+                      <option key={c.country} value={c.country}>
+                        {c.country_name} ({c.facility_count})
                       </option>
                     ))}
                 </select>
@@ -356,6 +401,24 @@ export function Sidebar({
                   <option value="proposed">Proposed</option>
                   <option value="cancelled">Cancelled / Blocked</option>
                 </select>
+                {filters.country === 'US' && (
+                  <select
+                    id="select-filter-state"
+                    className="compact-select filter-search-full"
+                    value={filters.state}
+                    onChange={(e) => onChangeFilters({ state: e.target.value })}
+                    aria-label="Filter by U.S. state"
+                  >
+                    <option value="">All U.S. States (50 + DC)</option>
+                    {[...statesSummary]
+                      .sort((a, b) => a.state_name.localeCompare(b.state_name))
+                      .map((s) => (
+                        <option key={s.state} value={s.state}>
+                          {s.state_name} ({s.facility_count})
+                        </option>
+                      ))}
+                  </select>
+                )}
                 <select
                   id="select-filter-tier"
                   className="compact-select filter-search-full"
@@ -421,7 +484,12 @@ export function Sidebar({
                 displayFacilities.map(({ feature, distanceMiles }) => {
                   const p = feature.properties;
                   const criColor = getCriColor(p.cri);
-                  const locText = [p.city || p.cnty, p.state].filter(Boolean).join(', ');
+                  const locText =
+                    p.cc === 'US'
+                      ? [p.city || p.cnty, p.state].filter(Boolean).join(', ')
+                      : [p.city || p.state, p.cname]
+                          .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+                          .join(', ');
 
                   return (
                     <button
@@ -470,7 +538,7 @@ export function Sidebar({
           </>
         )}
 
-        {/* TAB 2: COMMUNITY PULSE (REDDIT, COMPLAINTS & LOCAL NEWS) */}
+        {/* TAB 2: COMMUNITY PULSE (GLOBAL REDDIT, COMPLAINTS & LOCAL NEWS) */}
         {activeTab === 'pulse' && (
           <>
             <div className="filter-strip">
@@ -482,7 +550,7 @@ export function Sidebar({
               >
                 <option value="all">All Sources ({sentimentItems.length})</option>
                 <option value="reddit">Reddit &amp; Resident Posts</option>
-                <option value="news">Local &amp; State News</option>
+                <option value="news">Local &amp; Global News</option>
               </select>
               <select
                 className="compact-select"
@@ -498,15 +566,15 @@ export function Sidebar({
             <div className="results-meta">
               <span>
                 <strong>{filteredPulse.length}</strong> recent discussions &amp; reports
-                {filters.state ? ` in ${filters.state}` : ''}
+                {activeFilterBadge ? ` in ${activeFilterBadge}` : ''}
               </span>
-              {filters.state && (
+              {activeFilterBadge && (
                 <button
                   type="button"
                   className="unit-toggle"
-                  onClick={() => onChangeFilters({ state: '' })}
+                  onClick={() => onChangeFilters({ country: '', state: '' })}
                 >
-                  Clear {filters.state}
+                  Clear {activeFilterBadge}
                 </button>
               )}
             </div>
@@ -521,6 +589,12 @@ export function Sidebar({
                       : item.sentiment_label === 'welcoming'
                         ? 'var(--wel-strong)'
                         : 'var(--mid-neutral)';
+                  const locBadge =
+                    item.country === 'US'
+                      ? item.state && item.state !== 'US'
+                        ? `${item.state}, US`
+                        : 'US'
+                      : item.country;
                   return (
                     <a
                       key={item.id}
@@ -535,7 +609,7 @@ export function Sidebar({
                         </span>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: toneColor, fontWeight: 600 }}>
                           {item.sentiment_label.toUpperCase()}
-                          {item.state && item.state !== 'US' ? ` · ${item.state}` : ''}
+                          {locBadge ? ` · ${locBadge}` : ''}
                         </span>
                       </div>
                       <div className="evidence-title">
@@ -568,15 +642,33 @@ export function Sidebar({
           </>
         )}
 
-        {/* TAB 3: 50-STATE LEADERBOARD */}
-        {activeTab === 'states' && (
+        {/* TAB 3: GLOBAL COUNTRIES & U.S. STATES LEADERBOARD */}
+        {activeTab === 'regions' && (
           <>
             <div className="filter-strip">
+              <div className="regions-subtoggle" role="group" aria-label="Leaderboard scope">
+                <button
+                  id="btn-regions-countries"
+                  type="button"
+                  className={`regions-subtoggle-btn ${regionView === 'countries' ? 'active' : ''}`}
+                  onClick={() => setRegionView('countries')}
+                >
+                  Countries ({countriesSummary.length})
+                </button>
+                <button
+                  id="btn-regions-states"
+                  type="button"
+                  className={`regions-subtoggle-btn ${regionView === 'states' ? 'active' : ''}`}
+                  onClick={() => setRegionView('states')}
+                >
+                  U.S. States (50+DC)
+                </button>
+              </div>
               <select
                 className="compact-select filter-search-full"
-                value={stateSort}
-                onChange={(e) => setStateSort(e.target.value as StateSort)}
-                aria-label="Sort states"
+                value={regionSort}
+                onChange={(e) => setRegionSort(e.target.value as RegionSort)}
+                aria-label="Sort regions"
               >
                 <option value="count">Sort: Most Data Centers</option>
                 <option value="resistant">Sort: Most Resistant (Lowest CRI)</option>
@@ -584,55 +676,100 @@ export function Sidebar({
               </select>
             </div>
             <div className="results-meta">
-              <span>Click any state to zoom &amp; filter</span>
-              <strong>50 States + DC</strong>
+              <span>
+                Click any {regionView === 'countries' ? 'country' : 'state'} to zoom &amp; filter
+              </span>
+              <strong>
+                {regionView === 'countries' ? `${countriesSummary.length} Countries` : '50 States + DC'}
+              </strong>
             </div>
             <div className="sidebar-scroll">
-              {sortedStates.map((st) => {
-                const color = getCriColor(st.avg_cri);
-                const total = Math.max(1, st.facility_count);
-                const rPct = (st.resistant_count / total) * 100;
-                const mPct = (st.mixed_count / total) * 100;
-                const wPct = (st.welcoming_count / total) * 100;
-                return (
-                  <button
-                    key={st.state}
-                    type="button"
-                    className="state-row"
-                    onClick={() => {
-                      onSelectState(st);
-                      setActiveTab('facilities');
-                    }}
-                  >
-                    <div className="state-row-head">
-                      <span className="state-row-title">
-                        {st.state_name}{' '}
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--ink-muted)', fontWeight: 500 }}>
-                          {st.state}
-                        </span>
-                      </span>
-                      <span
-                        className="cri-pill"
-                        style={{ color, background: `${color}18` }}
+              {regionView === 'countries'
+                ? sortedCountries.map((c) => {
+                    const color = getCriColor(c.avg_cri);
+                    const total = Math.max(1, c.facility_count);
+                    const rPct = (c.resistant_count / total) * 100;
+                    const mPct = (c.mixed_count / total) * 100;
+                    const wPct = (c.welcoming_count / total) * 100;
+                    return (
+                      <button
+                        key={c.country}
+                        type="button"
+                        className="state-row"
+                        onClick={() => {
+                          onSelectCountry(c);
+                          setActiveTab('facilities');
+                        }}
                       >
-                        CRI {st.avg_cri.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="state-row-sub">
-                      <span>
-                        {st.facility_count} sites · {st.actions_count} civic actions
-                        {st.moratoriums_count > 0 ? ` (${st.moratoriums_count} moratoriums)` : ''}
-                      </span>
-                      <span>{st.sales_tax_exemption ? 'Tax Exempt' : 'No Tax Break'}</span>
-                    </div>
-                    <div className="mini-split-bar" title="Resistant / Mixed / Welcoming site split">
-                      <div style={{ width: `${rPct}%`, background: 'var(--res-strong)' }} />
-                      <div style={{ width: `${mPct}%`, background: 'var(--mid-neutral)' }} />
-                      <div style={{ width: `${wPct}%`, background: 'var(--wel-strong)' }} />
-                    </div>
-                  </button>
-                );
-              })}
+                        <div className="state-row-head">
+                          <span className="state-row-title">
+                            {c.country_name}{' '}
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--ink-muted)', fontWeight: 500 }}>
+                              {c.country}
+                            </span>
+                          </span>
+                          <span className="cri-pill" style={{ color, background: `${color}18` }}>
+                            CRI {c.avg_cri.toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="state-row-sub">
+                          <span>
+                            {c.facility_count.toLocaleString()} sites
+                            {c.actions_count > 0 ? ` · ${c.actions_count.toLocaleString()} actions` : ''}
+                            {c.moratoriums_count > 0 ? ` (${c.moratoriums_count} moratoriums)` : ''}
+                          </span>
+                          <span style={{ whiteSpace: 'nowrap' }}>{c.region}</span>
+                        </div>
+                        <div className="mini-split-bar" title="Resistant / Mixed / Welcoming site split">
+                          <div style={{ width: `${rPct}%`, background: 'var(--res-strong)' }} />
+                          <div style={{ width: `${mPct}%`, background: 'var(--mid-neutral)' }} />
+                          <div style={{ width: `${wPct}%`, background: 'var(--wel-strong)' }} />
+                        </div>
+                      </button>
+                    );
+                  })
+                : sortedStates.map((st) => {
+                    const color = getCriColor(st.avg_cri);
+                    const total = Math.max(1, st.facility_count);
+                    const rPct = (st.resistant_count / total) * 100;
+                    const mPct = (st.mixed_count / total) * 100;
+                    const wPct = (st.welcoming_count / total) * 100;
+                    return (
+                      <button
+                        key={st.state}
+                        type="button"
+                        className="state-row"
+                        onClick={() => {
+                          onSelectState(st);
+                          setActiveTab('facilities');
+                        }}
+                      >
+                        <div className="state-row-head">
+                          <span className="state-row-title">
+                            {st.state_name}{' '}
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--ink-muted)', fontWeight: 500 }}>
+                              {st.state}
+                            </span>
+                          </span>
+                          <span className="cri-pill" style={{ color, background: `${color}18` }}>
+                            CRI {st.avg_cri.toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="state-row-sub">
+                          <span>
+                            {st.facility_count} sites · {st.actions_count} civic actions
+                            {st.moratoriums_count > 0 ? ` (${st.moratoriums_count} moratoriums)` : ''}
+                          </span>
+                          <span>{st.sales_tax_exemption ? 'Tax Exempt' : 'No Tax Break'}</span>
+                        </div>
+                        <div className="mini-split-bar" title="Resistant / Mixed / Welcoming site split">
+                          <div style={{ width: `${rPct}%`, background: 'var(--res-strong)' }} />
+                          <div style={{ width: `${mPct}%`, background: 'var(--mid-neutral)' }} />
+                          <div style={{ width: `${wPct}%`, background: 'var(--wel-strong)' }} />
+                        </div>
+                      </button>
+                    );
+                  })}
             </div>
           </>
         )}

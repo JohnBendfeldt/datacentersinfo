@@ -1,6 +1,7 @@
 import { ExternalLink, MapPin, ShieldAlert, X } from 'lucide-react';
 import type {
   CivicActionDetail,
+  CountrySummary,
   FacilityFeature,
   PollRecord,
   SentimentItem,
@@ -29,6 +30,7 @@ interface FacilityDrawerProps {
   pollsById: Record<string, PollRecord>;
   sentimentById: Record<string, SentimentItem>;
   stateSummary: StateSummary | undefined;
+  countrySummary: CountrySummary | undefined;
   onClose: () => void;
 }
 
@@ -40,11 +42,13 @@ export function FacilityDrawer({
   pollsById,
   sentimentById,
   stateSummary,
+  countrySummary,
   onClose,
 }: FacilityDrawerProps) {
   const p = facility.properties;
   const [lng, lat] = facility.geometry.coordinates;
   const criColor = getCriColor(p.cri);
+  const isUS = p.cc === 'US';
 
   const distMiles = userLocation
     ? haversineMiles(userLocation.lat, userLocation.lng, lat, lng)
@@ -58,12 +62,29 @@ export function FacilityDrawer({
     .map((id) => sentimentById[id])
     .filter((s): s is SentimentItem => Boolean(s));
 
-  const poll = p.pollId ? pollsById[p.pollId] : stateSummary?.state_poll || null;
+  const poll = p.pollId ? pollsById[p.pollId] : isUS ? stateSummary?.state_poll || null : null;
+  const hasDirectPoll = p.pScope === 'state' || p.pScope === 'country';
+
+  const pollDetail =
+    p.pScope === 'state'
+      ? `State-level survey (${p.state})`
+      : p.pScope === 'country'
+        ? `National survey (${p.cname})`
+        : p.pScope === 'regional'
+          ? `Regional survey (${p.reg})`
+          : 'Global polling baseline (Pew 25-nation survey)';
+
+  const policyDetail =
+    isUS && stateSummary
+      ? INCENTIVE_LABELS[stateSummary.incentive_status] || stateSummary.incentive_status
+      : countrySummary
+        ? INCENTIVE_LABELS[countrySummary.incentive_status] || countrySummary.incentive_status
+        : `${p.cname} / ${p.reg} policy baseline`;
 
   const pillars = [
     {
       name: 'Local Activism & Civic Actions',
-      weight: p.pScope === 'state' ? '35%' : '39%',
+      weight: hasDirectPoll ? '35%' : '39%',
       score: p.pAct,
       detail:
         p.nAct > 0
@@ -71,21 +92,16 @@ export function FacilityDrawer({
           : 'No local moratoriums or opposition filings recorded within 25 mi',
     },
     {
-      name: 'Legislation & Tax Policy',
-      weight: p.pScope === 'state' ? '25%' : '29%',
+      name: isUS ? 'Legislation & Tax Policy' : 'National Policy & Grid Regulation',
+      weight: hasDirectPoll ? '25%' : '29%',
       score: p.pLeg,
-      detail: stateSummary
-        ? INCENTIVE_LABELS[stateSummary.incentive_status] || stateSummary.incentive_status
-        : 'State policy profile',
+      detail: policyDetail,
     },
     {
       name: 'Public Opinion Polling',
-      weight: p.pScope === 'state' ? '20%' : '12%',
+      weight: hasDirectPoll ? '20%' : '12%',
       score: p.pPoll,
-      detail:
-        p.pScope === 'state'
-          ? `State-level survey (${p.state})`
-          : 'National polling baseline (no state-specific survey yet)',
+      detail: pollDetail,
     },
     {
       name: 'Popular Sentiment (Reddit & News)',
@@ -93,17 +109,40 @@ export function FacilityDrawer({
       score: p.pSent,
       detail:
         matchedSentiment.length > 0
-          ? `${matchedSentiment.length} local/state discussions & news reports matched`
+          ? `${matchedSentiment.length} regional discussions & news reports matched`
           : 'Baseline from regional climate',
     },
   ];
 
-  const locationLine = [p.addr, p.city, p.cnty, p.state, p.zip].filter(Boolean).join(', ');
+  const rawLocParts = isUS
+    ? [p.addr, p.city, p.cnty, p.state, p.zip, 'United States']
+    : [p.addr, p.city, p.state, p.zip, p.cname];
+  const seenParts = new Set<string>();
+  const locationLine = rawLocParts
+    .filter((part): part is string => {
+      if (!part) return false;
+      const key = part.trim().toLowerCase();
+      if (!key || seenParts.has(key)) return false;
+      seenParts.add(key);
+      return true;
+    })
+    .join(', ');
+
   const issueReportUrl = `https://github.com/JohnBendfeldt/us-datacenter-atlas/issues/new?title=${encodeURIComponent(
-    `[Data Update] ${p.name} (${p.state})`,
+    `[Data Update] ${p.name} (${p.state ? `${p.state}, ` : ''}${p.cc})`,
   )}&body=${encodeURIComponent(
-    `Facility ID: \`${p.id}\`\nCoordinates: ${lat}, ${lng}\n\nDescribe updated status, local complaint, meeting, petition, or source link:\n`,
+    `Facility ID: \`${p.id}\`\nCountry: ${p.cname} (${p.cc})\nCoordinates: ${lat}, ${lng}\n\nDescribe updated status, local complaint, meeting, petition, or source link:\n`,
   )}`;
+
+  const pollScopeHeading = poll
+    ? poll.scope === 'state'
+      ? `${poll.state} State Poll`
+      : poll.scope === 'country'
+        ? `${p.cname} National Poll`
+        : poll.scope === 'regional'
+          ? 'European Regional Poll'
+          : 'Global Baseline Poll'
+    : '';
 
   return (
     <aside className="facility-drawer" aria-label="Facility Community Reception Index details" id="facility-detail-drawer">
@@ -302,8 +341,8 @@ export function FacilityDrawer({
           })
         )}
 
-        {/* Pillar 2 Evidence: State Legislation & Tax Policy */}
-        {stateSummary && (
+        {/* Pillar 2 Evidence: U.S. State or National Legislation & Policy */}
+        {isUS && stateSummary ? (
           <>
             <h3 className="section-heading">
               {stateSummary.state_name} Legislation &amp; Tax Policy
@@ -346,13 +385,48 @@ export function FacilityDrawer({
               ))}
             </div>
           </>
-        )}
+        ) : countrySummary ? (
+          <>
+            <h3 className="section-heading">
+              {countrySummary.country_name} National Policy &amp; Grid Regulation
+            </h3>
+            <div className="evidence-item">
+              <div className="evidence-top">
+                <span style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
+                  {INCENTIVE_LABELS[countrySummary.incentive_status] || countrySummary.incentive_status}
+                </span>
+                <span style={{ fontFamily: 'var(--font-mono)' }}>
+                  Policy {countrySummary.policy_score.toFixed(0)}/100
+                </span>
+              </div>
+              <p className="evidence-summary">{countrySummary.policy_summary}</p>
+              {countrySummary.key_policies.length > 0 && (
+                <ul style={{ margin: '0 0 8px', paddingLeft: 16, fontSize: 12, color: 'var(--ink-secondary)' }}>
+                  {countrySummary.key_policies.map((kp) => (
+                    <li key={kp} style={{ marginBottom: 3 }}>{kp}</li>
+                  ))}
+                </ul>
+              )}
+              {countrySummary.policy_sources[0] && (
+                <a
+                  href={countrySummary.policy_sources[0]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="evidence-link"
+                >
+                  <span>National regulatory / policy source</span>
+                  <ExternalLink size={11} />
+                </a>
+              )}
+            </div>
+          </>
+        ) : null}
 
         {/* Pillar 3 Evidence: Public Polling */}
         {poll && (
           <>
             <h3 className="section-heading">
-              Public Polling ({poll.scope === 'state' ? `${poll.state} State Poll` : 'National Baseline'})
+              Public Polling ({pollScopeHeading})
             </h3>
             <div className="evidence-item">
               <div className="evidence-top">

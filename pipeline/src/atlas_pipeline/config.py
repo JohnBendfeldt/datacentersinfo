@@ -113,3 +113,24 @@ STATE_SUBREDDITS: list[tuple[str, str, str | None]] = [
     ("nevada", "NV", None),
     ("datacenter", "US", None),
 ]
+
+# International subreddits monitored for global community discussions & complaints
+# Tuple: (subreddit, iso2_country, city_or_region_hint)
+GLOBAL_SUBREDDITS: list[tuple[str, str, str | None]] = [
+    ("ireland", "IE", "Dublin"),
+    ("Dublin", "IE", "Dublin"),
+    ("unitedkingdom", "GB", None),
+    ("thenetherlands", "NL", None),
+    ("germany", "DE", None),
+    ("canada", "CA", None),
+    ("australia", "AU", None),
+    ("singapore", "SG", "Singapore"),
+    ("malaysia", "MY", None),
+    ("europe", "EU", None),
+    ("chile", "CL", "Santiago"),
+    ("mexico", "MX", None),
+    ("brasil", "BR", None),
+    ("india", "IN", None),
+    ("japan", "JP", None),
+]
+

@@ -21,11 +21,14 @@ jobs:
         run: pip install -r pipeline/requirements.txt
       - name: Run full centralized data pipeline
         env:
+          PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
           LEGISCAN_API_KEY: ${{ secrets.LEGISCAN_API_KEY }}
           OPENSTATES_API_KEY: ${{ secrets.OPENSTATES_API_KEY }}
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
-        run: PYTHONPATH=pipeline/src python -m atlas_pipeline run --refresh
+        run: |
+          PYTHONPATH=pipeline/src python -m atlas_pipeline run --refresh
+          python -c "import sqlite3; c=sqlite3.connect('data/processed/atlas.sqlite'); c.execute('PRAGMA wal_checkpoint(TRUNCATE);'); c.execute('PRAGMA journal_mode=DELETE;'); c.close()"
       - name: Commit updated centralized datasets
         run: |
           git config user.name "datacentersinfo-bot"
@@ -34,6 +37,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No dataset changes to commit."
           else
-            git commit -m "chore(data): automated weekly pipeline refresh [skip ci]"
+            git commit -m "chore(data): automated weekly global pipeline refresh [skip ci]"
             git push
           fi

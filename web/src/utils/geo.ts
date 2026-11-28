@@ -15,10 +15,11 @@ export function haversineMiles(lat1: number, lng1: number, lat2: number, lng2: n
 export function formatDistance(miles: number, unit: 'mi' | 'km' = 'mi'): string {
   if (unit === 'km') {
     const km = miles * 1.60934;
-    return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+    if (km < 0.3) return `${Math.round(km * 1000)} m`;
+    return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km).toLocaleString()} km`;
   }
   if (miles < 0.2) return `${Math.round(miles * 5280)} ft`;
-  return miles < 10 ? `${miles.toFixed(1)} mi` : `${Math.round(miles)} mi`;
+  return miles < 10 ? `${miles.toFixed(1)} mi` : `${Math.round(miles).toLocaleString()} mi`;
 }
 
 export function rankNearestFacilities(
@@ -39,7 +40,7 @@ export function rankNearestFacilities(
   return scored;
 }
 
-/** Generate GeoJSON circle polygon for visual distance rings (e.g. 10, 25, 50 miles). */
+/** Generate GeoJSON circle rings for visual distance context (e.g. 10, 25, 50 miles). */
 export function buildDistanceRingsGeoJSON(origin: UserLocation, radiiMiles: number[]) {
   const features = radiiMiles.map((miles) => {
     const coords: [number, number][] = [];
@@ -94,31 +95,49 @@ export interface PresetHub {
 
 export const PRESET_HUBS: PresetHub[] = [
   { label: 'Ashburn, VA (Data Center Alley)', short: 'Ashburn, VA', lat: 39.0438, lng: -77.4874 },
+  { label: 'Dublin, Ireland', short: 'Dublin, IE', lat: 53.3498, lng: -6.2603 },
+  { label: 'Frankfurt, Germany', short: 'Frankfurt, DE', lat: 50.1109, lng: 8.6821 },
+  { label: 'London, United Kingdom', short: 'London, UK', lat: 51.5074, lng: -0.1278 },
+  { label: 'Singapore', short: 'Singapore', lat: 1.3521, lng: 103.8198 },
+  { label: 'Tokyo, Japan', short: 'Tokyo, JP', lat: 35.6762, lng: 139.6503 },
   { label: 'Dallas, TX', short: 'Dallas, TX', lat: 32.7767, lng: -96.797 },
-  { label: 'Columbus, OH', short: 'Columbus, OH', lat: 39.9612, lng: -82.9988 },
-  { label: 'Atlanta, GA', short: 'Atlanta, GA', lat: 33.749, lng: -84.388 },
-  { label: 'Phoenix, AZ', short: 'Phoenix, AZ', lat: 33.4484, lng: -112.074 },
-  { label: 'Cheyenne, WY', short: 'Cheyenne, WY', lat: 41.14, lng: -104.8202 },
-  { label: 'Memphis, TN', short: 'Memphis, TN', lat: 35.1495, lng: -90.049 },
-  { label: 'Council Bluffs, IA', short: 'Council Bluffs, IA', lat: 41.2619, lng: -95.8608 },
+  { label: 'São Paulo, Brazil', short: 'São Paulo, BR', lat: -23.5505, lng: -46.6333 },
+  { label: 'Sydney, Australia', short: 'Sydney, AU', lat: -33.8688, lng: 151.2093 },
+  { label: 'Abu Dhabi, UAE', short: 'Abu Dhabi, AE', lat: 24.4539, lng: 54.3773 },
 ];
 
-/** Geocode any U.S. street address, city, or ZIP via Nominatim with Photon fallback. */
-export async function geocodeUSAddress(query: string): Promise<UserLocation | null> {
+export interface RegionCamera {
+  id: string;
+  label: string;
+  lng: number;
+  lat: number;
+  zoom: number;
+}
+
+export const REGION_CAMERAS: RegionCamera[] = [
+  { id: 'world', label: 'World', lng: -46, lat: 20, zoom: 1.32 },
+  { id: 'us', label: 'U.S.', lng: -103.5, lat: 39.2, zoom: 3.65 },
+  { id: 'europe', label: 'Europe', lng: 4.0, lat: 50.2, zoom: 3.8 },
+  { id: 'apac', label: 'APAC', lng: 108.0, lat: 12.0, zoom: 2.6 },
+  { id: 'latam', label: 'LATAM', lng: -72.0, lat: -14.0, zoom: 2.5 },
+];
+
+/** Geocode any worldwide street address, city, or postal code via Nominatim with Photon fallback. */
+export async function geocodeAddress(query: string): Promise<UserLocation | null> {
   const trimmed = query.trim();
   if (!trimmed) return null;
 
-  // Allow direct "lat, lng" input
+  // Direct "lat, lng" coordinate input
   const coordMatch = trimmed.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
   if (coordMatch) {
     const lat = parseFloat(coordMatch[1]);
     const lng = parseFloat(coordMatch[2]);
-    if (lat >= 18 && lat <= 72 && lng >= -180 && lng <= -65) {
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
       return { lat, lng, label: `${lat.toFixed(4)}, ${lng.toFixed(4)}` };
     }
   }
 
-  // Check instant local presets first for exact matches
+  // Instant match for preset global hubs
   const lower = trimmed.toLowerCase();
   const preset = PRESET_HUBS.find(
     (p) => p.short.toLowerCase() === lower || p.label.toLowerCase() === lower,
@@ -127,18 +146,17 @@ export async function geocodeUSAddress(query: string): Promise<UserLocation | nu
     return { lat: preset.lat, lng: preset.lng, label: preset.label };
   }
 
-  // Primary: OpenStreetMap Nominatim (CORS-enabled, supports street addresses + ZIP + cities)
+  // Primary: OpenStreetMap Nominatim (global, CORS-enabled)
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=us&limit=1&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
-    });
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
         const hit = data[0];
         const parts = (hit.display_name || trimmed).split(',').map((s: string) => s.trim());
-        const shortLabel = parts.slice(0, 3).join(', ');
+        const shortLabel =
+          parts.length > 3 ? `${parts[0]}, ${parts[1]}, ${parts[parts.length - 1]}` : parts.join(', ');
         return {
           lat: parseFloat(hit.lat),
           lng: parseFloat(hit.lon),
@@ -150,20 +168,17 @@ export async function geocodeUSAddress(query: string): Promise<UserLocation | nu
     // Fall through to Photon
   }
 
-  // Fallback: Photon geocoder (OSM-based, CORS-enabled)
+  // Fallback: Photon global geocoder
   try {
-    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(`${trimmed}, USA`)}&limit=3`;
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=1`;
     const res = await fetch(url);
     if (res.ok) {
       const data = await res.json();
-      const usHit = (data.features || []).find(
-        (f: { properties?: { countrycode?: string } }) =>
-          (f.properties?.countrycode || '').toUpperCase() === 'US',
-      );
-      if (usHit?.geometry?.coordinates) {
-        const [lng, lat] = usHit.geometry.coordinates;
-        const p = usHit.properties || {};
-        const label = [p.name, p.city || p.county, p.state].filter(Boolean).join(', ') || trimmed;
+      const hit = (data.features || [])[0];
+      if (hit?.geometry?.coordinates) {
+        const [lng, lat] = hit.geometry.coordinates;
+        const p = hit.properties || {};
+        const label = [p.name, p.city || p.state, p.country].filter(Boolean).join(', ') || trimmed;
         return { lat, lng, label };
       }
     }

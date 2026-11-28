@@ -1,5 +1,6 @@
-import { Flame, Layers, MapPin, Moon, Sun, Compass, RotateCcw } from 'lucide-react';
+import { Compass, Flame, Globe2, Layers, MapPin, Minus, Moon, Plus, RotateCcw, Sun } from 'lucide-react';
 import type { BasemapTheme, MapMode } from '../types';
+import { REGION_CAMERAS, type RegionCamera } from '../utils/geo';
 
 interface MapControlsProps {
   mapMode: MapMode;
@@ -8,7 +9,10 @@ interface MapControlsProps {
   onToggleActions: () => void;
   basemap: BasemapTheme;
   onChangeBasemap: (theme: BasemapTheme) => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
   onResetView: () => void;
+  onJumpRegion: (camera: RegionCamera) => void;
   visibleCount: number;
   avgCri: number;
   resistantCount: number;
@@ -23,7 +27,10 @@ export function MapControls({
   onToggleActions,
   basemap,
   onChangeBasemap,
+  onZoomIn,
+  onZoomOut,
   onResetView,
+  onJumpRegion,
   visibleCount,
   avgCri,
   resistantCount,
@@ -67,7 +74,7 @@ export function MapControls({
             type="button"
             className={`toggle-chip ${showActions ? 'active' : ''}`}
             onClick={onToggleActions}
-            title="Overlay 1,449 local moratoriums, zoning fights & lawsuits"
+            title="Overlay global & U.S. moratoriums, zoning fights & lawsuits"
           >
             <Layers size={14} />
             <span>Civic Actions</span>
@@ -105,18 +112,22 @@ export function MapControls({
               <Moon size={14} />
             </button>
           </div>
+        </div>
 
-          <button
-            id="btn-reset-view"
-            type="button"
-            className="toggle-chip"
-            onClick={onResetView}
-            title="Reset map to full United States"
-            aria-label="Reset map to full United States"
-            style={{ padding: '0 10px' }}
-          >
-            <RotateCcw size={14} />
-          </button>
+        {/* Continent & World Camera Quick-Jump Strip */}
+        <div className="region-jump-bar" role="group" aria-label="Jump to world region">
+          <Globe2 size={12} style={{ marginLeft: 5, marginRight: 2, color: 'var(--ink-muted)' }} />
+          {REGION_CAMERAS.map((cam) => (
+            <button
+              key={cam.id}
+              id={`btn-region-${cam.id}`}
+              type="button"
+              className="region-jump-btn"
+              onClick={() => onJumpRegion(cam)}
+            >
+              {cam.label}
+            </button>
+          ))}
         </div>
 
         {isHeat && (
@@ -155,6 +166,42 @@ export function MapControls({
             </button>
           </div>
         )}
+
+        {/* Prominent Floating Zoom & Reset Navigation Dock */}
+        <div className="map-nav-dock" role="group" aria-label="Map zoom and navigation controls">
+          <button
+            id="btn-zoom-in"
+            type="button"
+            className="nav-dock-btn"
+            onClick={onZoomIn}
+            title="Zoom in (+)"
+            aria-label="Zoom in"
+          >
+            <Plus size={17} strokeWidth={2.2} />
+          </button>
+          <div className="nav-dock-divider" />
+          <button
+            id="btn-zoom-out"
+            type="button"
+            className="nav-dock-btn"
+            onClick={onZoomOut}
+            title="Zoom out (−)"
+            aria-label="Zoom out"
+          >
+            <Minus size={17} strokeWidth={2.2} />
+          </button>
+          <div className="nav-dock-divider" />
+          <button
+            id="btn-reset-view"
+            type="button"
+            className="nav-dock-btn"
+            onClick={onResetView}
+            title="Reset map to full global view"
+            aria-label="Reset map to full global view"
+          >
+            <RotateCcw size={15} strokeWidth={2} />
+          </button>
+        </div>
       </div>
 
       {!drawerOpen && (

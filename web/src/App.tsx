@@ -9,6 +9,7 @@ import type {
   AtlasMetadata,
   BasemapTheme,
   CivicActionDetail,
+  CountrySummary,
   FacilityFeature,
   FacilityGeoJSON,
   FilterState,
@@ -18,7 +19,14 @@ import type {
   StateSummary,
   UserLocation,
 } from './types';
-import { geocodeUSAddress, rankNearestFacilities } from './utils/geo';
+import {
+  geocodeAddress,
+  rankNearestFacilities,
+  type RegionCamera,
+} from './utils/geo';
+
+const LARGE_COUNTRIES = new Set(['US', 'CA', 'BR', 'AU', 'CN', 'RU', 'IN', 'AR', 'KZ']);
+const COMPACT_COUNTRIES = new Set(['SG', 'HK', 'LU', 'AE', 'IE', 'NL', 'BE', 'CH', 'IL', 'QA', 'TW', 'DK', 'AT']);
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -32,6 +40,7 @@ export default function App() {
   const [actionsIndex, setActionsIndex] = useState<Record<string, CivicActionDetail>>({});
   const [pollsData, setPollsData] = useState<PollsPayload>({ list: [], by_id: {} });
   const [sentimentData, setSentimentData] = useState<SentimentPayload>({ items: [], by_id: {} });
+  const [countriesSummary, setCountriesSummary] = useState<CountrySummary[]>([]);
   const [statesSummary, setStatesSummary] = useState<StateSummary[]>([]);
   const [metadata, setMetadata] = useState<AtlasMetadata | null>(null);
 
@@ -42,6 +51,7 @@ export default function App() {
   const [showMethodology, setShowMethodology] = useState(false);
 
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [addressText, setAddressText] = useState('');
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeError, setGeocodeError] = useState<string | null>(null);
   const [distanceUnit, setDistanceUnit] = useState<'mi' | 'km'>('mi');
@@ -53,9 +63,14 @@ export default function App() {
     zoom: number;
     seq: number;
   } | null>(null);
+  const [zoomCommand, setZoomCommand] = useState<{
+    dir: 'in' | 'out';
+    seq: number;
+  } | null>(null);
 
   const [filters, setFilters] = useState<FilterState>({
     query: '',
+    country: '',
     state: '',
     status: '',
     tier: '',
@@ -70,30 +85,33 @@ export default function App() {
     );
   }, [basemap]);
 
-  // Load centralized exported data artifacts
+  // Load centralized exported global data artifacts
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
       try {
         const base = import.meta.env.BASE_URL || '/';
-        const [facRes, actRes, actIdxRes, pollRes, sentRes, stRes, metaRes] = await Promise.all([
-          fetch(`${base}data/facilities.geojson`),
-          fetch(`${base}data/actions.geojson`),
-          fetch(`${base}data/actions_index.json`),
-          fetch(`${base}data/polls.json`),
-          fetch(`${base}data/sentiment_feed.json`),
-          fetch(`${base}data/states_summary.json`),
-          fetch(`${base}data/metadata.json`),
-        ]);
+        const [facRes, actRes, actIdxRes, pollRes, sentRes, ctryRes, stRes, metaRes] =
+          await Promise.all([
+            fetch(`${base}data/facilities.geojson`),
+            fetch(`${base}data/actions.geojson`),
+            fetch(`${base}data/actions_index.json`),
+            fetch(`${base}data/polls.json`),
+            fetch(`${base}data/sentiment_feed.json`),
+            fetch(`${base}data/countries_summary.json`),
+            fetch(`${base}data/states_summary.json`),
+            fetch(`${base}data/metadata.json`),
+          ]);
         if (!facRes.ok) throw new Error(`Failed to load facilities.geojson (${facRes.status})`);
 
-        const [facJson, actJson, actIdxJson, pollJson, sentJson, stJson, metaJson] =
+        const [facJson, actJson, actIdxJson, pollJson, sentJson, ctryJson, stJson, metaJson] =
           await Promise.all([
             facRes.json(),
             actRes.json(),
             actIdxRes.json(),
             pollRes.json(),
             sentRes.json(),
+            ctryRes.json(),
             stRes.json(),
             metaRes.json(),
           ]);
@@ -104,6 +122,7 @@ export default function App() {
         setActionsIndex(actIdxJson);
         setPollsData(pollJson);
         setSentimentData(sentJson);
+        setCountriesSummary(ctryJson);
         setStatesSummary(stJson);
         setMetadata(metaJson);
         setLoading(false);
@@ -124,11 +143,33 @@ export default function App() {
     setFlyTarget((prev) => ({ lng, lat, zoom, seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
-  // Filtered facilities based on query, state, status, and CRI tier
+  const triggerZoom = useCallback((dir: 'in' | 'out') => {
+    setZoomCommand((prev) => ({ dir, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  // Keyboard +/- zoom shortcuts when not typing in form controls
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        triggerZoom('in');
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        triggerZoom('out');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [triggerZoom]);
+
+  // Filtered facilities based on query, country, state, status, and CRI tier
   const filteredFeatures = useMemo(() => {
     const q = filters.query.trim().toLowerCase();
     return facilitiesGeo.features.filter((f) => {
       const p = f.properties;
+      if (filters.country && p.cc !== filters.country) return false;
       if (filters.state && p.state !== filters.state) return false;
       if (filters.status && p.st !== filters.status) return false;
       if (filters.tier) {
@@ -143,12 +184,13 @@ export default function App() {
         }
       }
       if (q) {
-        const hay = `${p.name} ${p.op} ${p.city || ''} ${p.cnty || ''} ${p.state} ${p.addr || ''}`.toLowerCase();
+        const hay =
+          `${p.name} ${p.op} ${p.city || ''} ${p.cnty || ''} ${p.state || ''} ${p.cname || ''} ${p.reg || ''} ${p.addr || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [facilitiesGeo, filters.query, filters.state, filters.status, filters.tier]);
+  }, [facilitiesGeo, filters.query, filters.country, filters.state, filters.status, filters.tier]);
 
   // Nearest ranked list whenever user enters an address
   const nearestList = useMemo(() => {
@@ -188,18 +230,24 @@ export default function App() {
     return map;
   }, [statesSummary]);
 
+  const countrySummaryByCode = useMemo(() => {
+    const map: Record<string, CountrySummary> = {};
+    for (const c of countriesSummary) map[c.country] = c;
+    return map;
+  }, [countriesSummary]);
+
   const handleSearchAddress = useCallback(
     async (query: string) => {
       setGeocoding(true);
       setGeocodeError(null);
-      const loc = await geocodeUSAddress(query);
+      const loc = await geocodeAddress(query);
       setGeocoding(false);
       if (!loc) {
-        setGeocodeError('Could not locate that U.S. address. Try adding a city & state or ZIP.');
+        setGeocodeError('Could not locate that address. Try adding a city, postal code, or country.');
         return;
       }
       setUserLocation(loc);
-      setFilters((prev) => ({ ...prev, state: '' }));
+      setFilters((prev) => ({ ...prev, country: '', state: '' }));
       flyTo(loc.lng, loc.lat, 9.2);
     },
     [flyTo],
@@ -209,7 +257,7 @@ export default function App() {
     (loc: UserLocation) => {
       setGeocodeError(null);
       setUserLocation(loc);
-      setFilters((prev) => ({ ...prev, state: '' }));
+      setFilters((prev) => ({ ...prev, country: '', state: '' }));
       flyTo(loc.lng, loc.lat, 9.2);
     },
     [flyTo],
@@ -231,12 +279,12 @@ export default function App() {
         };
         setGeocoding(false);
         setUserLocation(loc);
-        setFilters((prev) => ({ ...prev, state: '' }));
+        setFilters((prev) => ({ ...prev, country: '', state: '' }));
         flyTo(loc.lng, loc.lat, 9.2);
       },
       () => {
         setGeocoding(false);
-        setGeocodeError('Location permission denied. Enter an address or ZIP code instead.');
+        setGeocodeError('Location permission denied. Enter an address, city, or postal code instead.');
       },
       { timeout: 10000 },
     );
@@ -251,11 +299,43 @@ export default function App() {
     [flyTo],
   );
 
+  const handleSelectCountry = useCallback(
+    (ctry: CountrySummary) => {
+      setUserLocation(null);
+      setAddressText('');
+      setFilters((prev) => ({ ...prev, country: ctry.country, state: '' }));
+      const zoom = LARGE_COUNTRIES.has(ctry.country)
+        ? 3.7
+        : COMPACT_COUNTRIES.has(ctry.country)
+          ? 6.6
+          : 5.2;
+      flyTo(ctry.lng, ctry.lat, zoom);
+    },
+    [flyTo],
+  );
+
   const handleSelectState = useCallback(
     (st: StateSummary) => {
       setUserLocation(null);
-      setFilters((prev) => ({ ...prev, state: st.state }));
+      setAddressText('');
+      setFilters((prev) => ({ ...prev, country: 'US', state: st.state }));
       flyTo(st.lng, st.lat, 6.4);
+    },
+    [flyTo],
+  );
+
+  const handleJumpRegion = useCallback(
+    (camera: RegionCamera) => {
+      setSelectedFacility(null);
+      setUserLocation(null);
+      setAddressText('');
+      setGeocodeError(null);
+      setFilters((prev) => ({
+        ...prev,
+        country: camera.id === 'us' ? 'US' : '',
+        state: '',
+      }));
+      flyTo(camera.lng, camera.lat, camera.zoom);
     },
     [flyTo],
   );
@@ -265,7 +345,7 @@ export default function App() {
       {loading && (
         <div className="loading-overlay">
           <div className="loading-title">DataCentersInfo</div>
-          <div className="loading-sub">Loading centralized U.S. data center atlas &amp; CRI index…</div>
+          <div className="loading-sub">Loading centralized global data center atlas &amp; CRI index…</div>
         </div>
       )}
 
@@ -287,6 +367,7 @@ export default function App() {
         selectedFacility={selectedFacility}
         distanceUnit={distanceUnit}
         flyTarget={flyTarget}
+        zoomCommand={zoomCommand}
         onSelectFacility={handleSelectFacility}
       />
 
@@ -294,6 +375,8 @@ export default function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         onOpenMethodology={() => setShowMethodology(true)}
+        addressText={addressText}
+        onChangeAddressText={setAddressText}
         userLocation={userLocation}
         geocoding={geocoding}
         geocodeError={geocodeError}
@@ -302,6 +385,7 @@ export default function App() {
         onUseBrowserLocation={handleUseBrowserLocation}
         onClearLocation={() => {
           setUserLocation(null);
+          setAddressText('');
           setGeocodeError(null);
         }}
         filters={filters}
@@ -312,6 +396,8 @@ export default function App() {
         nearestList={nearestList}
         selectedFacilityId={selectedFacility?.properties.id ?? null}
         onSelectFacility={handleSelectFacility}
+        countriesSummary={countriesSummary}
+        onSelectCountry={handleSelectCountry}
         statesSummary={statesSummary}
         onSelectState={handleSelectState}
         sentimentItems={sentimentData.items}
@@ -325,13 +411,17 @@ export default function App() {
         onToggleActions={() => setShowActions((v) => !v)}
         basemap={basemap}
         onChangeBasemap={setBasemap}
+        onZoomIn={() => triggerZoom('in')}
+        onZoomOut={() => triggerZoom('out')}
         onResetView={() => {
           setSelectedFacility(null);
           setUserLocation(null);
+          setAddressText('');
           setGeocodeError(null);
-          setFilters((prev) => ({ ...prev, state: '', query: '', status: '', tier: '' }));
-          flyTo(-103.5, 39.2, 3.65);
+          setFilters((prev) => ({ ...prev, country: '', state: '', query: '', status: '', tier: '' }));
+          flyTo(-46, 20, 1.32);
         }}
+        onJumpRegion={handleJumpRegion}
         visibleCount={stats.count}
         avgCri={stats.avgCri}
         resistantCount={stats.resistant}
@@ -347,7 +437,12 @@ export default function App() {
           actionsIndex={actionsIndex}
           pollsById={pollsData.by_id}
           sentimentById={sentimentData.by_id}
-          stateSummary={stateSummaryByCode[selectedFacility.properties.state]}
+          stateSummary={
+            selectedFacility.properties.cc === 'US'
+              ? stateSummaryByCode[selectedFacility.properties.state]
+              : undefined
+          }
+          countrySummary={countrySummaryByCode[selectedFacility.properties.cc]}
           onClose={() => setSelectedFacility(null)}
         />
       )}

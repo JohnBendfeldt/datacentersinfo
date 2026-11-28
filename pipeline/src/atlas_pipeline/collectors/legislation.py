@@ -18,7 +18,16 @@ logger = logging.getLogger(__name__)
 def load_state_policies() -> list[dict[str, Any]]:
     path = SEED_DIR / "state_policies.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
-    logger.info("Loaded %d state data center policy profiles", len(rows))
+    logger.info("Loaded %d U.S. state data center policy profiles", len(rows))
+    return rows
+
+
+def load_country_policies() -> list[dict[str, Any]]:
+    path = SEED_DIR / "country_policies.json"
+    if not path.exists():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    logger.info("Loaded %d national global data center policy profiles", len(rows))
     return rows
 
 

@@ -1,9 +1,10 @@
-"""Collector for ATLAS (Global Data Center Map) U.S. geocoded facilities."""
+"""Collector for ATLAS (Global Data Center Map) worldwide geocoded facilities."""
 
 from __future__ import annotations
 
 import logging
 
+from ..countries import normalize_country
 from ..normalize import RawFacility
 from .http_cache import fetch_json
 
@@ -24,8 +25,8 @@ def collect_atlas_github(*, refresh: bool = False) -> list[RawFacility]:
     results: list[RawFacility] = []
     for idx, feat in enumerate(data.get("features", [])):
         props = feat.get("properties") or {}
-        country = str(props.get("country") or "").strip().lower()
-        if country not in ("united states", "us", "usa", "united states of america"):
+        country = normalize_country(props.get("country"))
+        if not country:
             continue
         geom = feat.get("geometry") or {}
         coords = geom.get("coordinates") or []
@@ -39,6 +40,7 @@ def collect_atlas_github(*, refresh: bool = False) -> list[RawFacility]:
                 source_id=f"atlas-{idx}",
                 name=props.get("name"),
                 operator=props.get("company"),
+                country=country,
                 state=props.get("state"),
                 city=props.get("city"),
                 address=props.get("address"),
@@ -50,5 +52,5 @@ def collect_atlas_github(*, refresh: bool = False) -> list[RawFacility]:
             )
         )
 
-    logger.info("Collected %d U.S. facilities from ATLAS GitHub GeoJSON", len(results))
+    logger.info("Collected %d global facilities from ATLAS GitHub GeoJSON", len(results))
     return results

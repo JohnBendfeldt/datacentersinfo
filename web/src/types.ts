@@ -14,7 +14,12 @@ export type FacilityStatus =
 
 export type ConfidenceTier = 'high' | 'medium' | 'baseline';
 
-export type MapMode = 'markers' | 'heatmap_diverging' | 'heatmap_resistance' | 'heatmap_welcoming' | 'heatmap_density';
+export type MapMode =
+  | 'markers'
+  | 'heatmap_diverging'
+  | 'heatmap_resistance'
+  | 'heatmap_welcoming'
+  | 'heatmap_density';
 
 export type BasemapTheme = 'light' | 'dark' | 'voyager';
 
@@ -34,6 +39,9 @@ export interface FacilityProperties {
   city: string | null;
   cnty: string | null;
   state: string;
+  cc: string;
+  cname: string;
+  reg: string;
   zip: string | null;
   mw: number | null;
   sqft: number | null;
@@ -53,7 +61,7 @@ export interface FacilityProperties {
   nMor: number;
   nLaw: number;
   nSent: number;
-  pScope: 'state' | 'national';
+  pScope: 'state' | 'country' | 'regional' | 'global';
   pollId: string | null;
   iss: string[];
   actIds: string[];
@@ -84,7 +92,8 @@ export interface FacilityWithDistance {
 export interface CivicActionDetail {
   id: string;
   jurisdiction: string;
-  state: string;
+  country: string;
+  state: string | null;
   county: string | null;
   scope: string;
   action_types: string[];
@@ -113,6 +122,7 @@ export interface ActionGeoJSON {
     properties: {
       id: string;
       jurisdiction: string;
+      country: string;
       state: string;
       scope: string;
       types: string[];
@@ -128,7 +138,8 @@ export interface ActionGeoJSON {
 
 export interface PollRecord {
   id: string;
-  scope: 'national' | 'state' | 'county';
+  scope: 'global' | 'regional' | 'country' | 'state' | 'county';
+  country: string | null;
   state: string | null;
   county: string | null;
   pollster: string;
@@ -157,6 +168,7 @@ export interface SentimentItem {
   snippet: string | null;
   url: string;
   published_at: string | null;
+  country: string;
   state: string | null;
   city_or_county: string | null;
   engagement: number;
@@ -196,8 +208,32 @@ export interface StateSummary {
   recent_legislation: CivicActionDetail[];
 }
 
+export interface CountrySummary {
+  country: string;
+  country_name: string;
+  region: string;
+  lat: number;
+  lng: number;
+  facility_count: number;
+  avg_cri: number;
+  cri_tier: CriTier;
+  resistant_count: number;
+  mixed_count: number;
+  welcoming_count: number;
+  actions_count: number;
+  moratoriums_count: number;
+  sentiment_count: number;
+  incentive_status: string;
+  policy_score: number;
+  policy_summary: string;
+  key_policies: string[];
+  policy_sources: string[];
+  top_issues: string[];
+}
+
 export interface AtlasMetadata {
   site: string;
+  scope?: string;
   generated_at: string;
   version: string;
   weights: {
@@ -208,14 +244,16 @@ export interface AtlasMetadata {
   };
   counts: {
     facilities: number;
+    countries_covered: number;
+    states_covered: number;
     civic_actions: number;
     geocoded_actions: number;
     polls: number;
     sentiment_items: number;
     reddit_posts: number;
     news_articles: number;
-    states_covered: number;
   };
+  global_avg_cri?: number;
   national_avg_cri: number;
   tier_distribution: Record<string, number>;
   status_distribution: Record<string, number>;
@@ -229,6 +267,7 @@ export interface UserLocation {
 
 export interface FilterState {
   query: string;
+  country: string;
   state: string;
   status: string;
   tier: string;

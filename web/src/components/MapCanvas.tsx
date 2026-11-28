@@ -34,6 +34,7 @@ interface MapCanvasProps {
   selectedFacility: FacilityFeature | null;
   distanceUnit: 'mi' | 'km';
   flyTarget: { lng: number; lat: number; zoom: number; seq: number } | null;
+  zoomCommand: { dir: 'in' | 'out'; seq: number } | null;
   onSelectFacility: (feature: FacilityFeature) => void;
 }
 
@@ -86,6 +87,7 @@ export function MapCanvas({
   selectedFacility,
   distanceUnit,
   flyTarget,
+  zoomCommand,
   onSelectFacility,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -185,18 +187,18 @@ export function MapCanvas({
         source: 'facilities-raw',
         paint: {
           'heatmap-weight': ['interpolate', ['linear'], ['get', 'wWel'], 0, 0, 1, 1.35],
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 1.0, 9, 2.2],
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 24, 6, 36, 10, 48],
-          'heatmap-opacity': 0.78,
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 1.2, 0.72, 4, 1.15, 9, 2.2],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1.2, 16, 4, 28, 7, 38, 10, 48],
+          'heatmap-opacity': 0.80,
           'heatmap-color': [
             'interpolate',
             ['linear'],
             ['heatmap-density'],
             0, 'rgba(15, 107, 93, 0)',
-            0.18, 'rgba(56, 178, 160, 0.32)',
-            0.42, 'rgba(35, 130, 117, 0.62)',
-            0.72, 'rgba(15, 107, 93, 0.84)',
-            1.0, 'rgba(6, 78, 66, 0.94)',
+            0.16, 'rgba(56, 178, 160, 0.34)',
+            0.40, 'rgba(35, 130, 117, 0.65)',
+            0.70, 'rgba(15, 107, 93, 0.86)',
+            1.0, 'rgba(6, 78, 66, 0.95)',
           ],
         },
       });
@@ -209,18 +211,18 @@ export function MapCanvas({
         source: 'facilities-raw',
         paint: {
           'heatmap-weight': ['interpolate', ['linear'], ['get', 'wRes'], 0, 0, 1, 1.45],
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 1.0, 9, 2.3],
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 24, 6, 36, 10, 48],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 1.2, 0.75, 4, 1.15, 9, 2.3],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1.2, 16, 4, 28, 7, 38, 10, 48],
           'heatmap-opacity': 0.82,
           'heatmap-color': [
             'interpolate',
             ['linear'],
             ['heatmap-density'],
             0, 'rgba(185, 28, 28, 0)',
-            0.16, 'rgba(244, 152, 92, 0.34)',
-            0.4, 'rgba(217, 95, 54, 0.65)',
-            0.72, 'rgba(185, 28, 28, 0.86)',
-            1.0, 'rgba(127, 29, 29, 0.95)',
+            0.16, 'rgba(244, 152, 92, 0.36)',
+            0.40, 'rgba(217, 95, 54, 0.66)',
+            0.72, 'rgba(185, 28, 28, 0.88)',
+            1.0, 'rgba(127, 29, 29, 0.96)',
           ],
         },
       });
@@ -233,8 +235,8 @@ export function MapCanvas({
         source: 'facilities-raw',
         paint: {
           'heatmap-weight': 1,
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 0.85, 9, 2.0],
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 20, 6, 30, 10, 42],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 1.2, 0.65, 4, 1.0, 9, 2.0],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1.2, 14, 4, 24, 7, 34, 10, 44],
           'heatmap-opacity': 0.82,
           'heatmap-color': [
             'interpolate',
@@ -464,14 +466,12 @@ export function MapCanvas({
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: BASEMAP_URLS[loadedStyleRef.current],
-      center: [-103.5, 39.2],
-      zoom: 3.65,
-      minZoom: 2.5,
+      center: [-46, 20],
+      zoom: 1.32,
+      minZoom: 1.0,
       maxZoom: 17,
       attributionControl: { compact: true },
     });
-
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 
     const popup = new maplibregl.Popup({
       closeButton: false,
@@ -534,12 +534,15 @@ export function MapCanvas({
         distHtml = `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;">${formatDistance(d, latestRef.current.distanceUnit)} from your address</div>`;
       }
 
-      const cityState = [props.city, props.state].filter(Boolean).join(', ');
+      const locLine =
+        props.cc === 'US'
+          ? [props.city, props.state].filter(Boolean).join(', ')
+          : [props.city, props.cname || props.cc].filter(Boolean).join(', ');
       popup
         .setLngLat(coords)
         .setHTML(
           `<div style="font-weight:700;font-size:13px;line-height:1.25;margin-bottom:3px;">${escapeHtml(String(props.name || 'Data Center'))}</div>
-           <div style="font-size:11.5px;opacity:0.78;margin-bottom:6px;">${escapeHtml(String(props.op || ''))}${cityState ? ' · ' + escapeHtml(cityState) : ''}</div>
+           <div style="font-size:11.5px;opacity:0.78;margin-bottom:6px;">${escapeHtml(String(props.op || ''))}${locLine ? ' · ' + escapeHtml(locLine) : ''}</div>
            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
              <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:${color};">
                <span style="width:7px;height:7px;border-radius:50%;background:${color};display:inline-block;"></span>
@@ -664,6 +667,17 @@ export function MapCanvas({
       essential: true,
     });
   }, [flyTarget]);
+
+  // Smooth zoom in / zoom out from editorial navigation dock or keyboard shortcuts
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !zoomCommand) return;
+    if (zoomCommand.dir === 'in') {
+      map.zoomIn({ duration: 280 });
+    } else {
+      map.zoomOut({ duration: 280 });
+    }
+  }, [zoomCommand]);
 
   return <div ref={containerRef} className="map-viewport" id="atlas-map-canvas" />;
 }

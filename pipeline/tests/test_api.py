@@ -1,4 +1,4 @@
-"""Smoke tests for the centralized SQLite REST API (api/server.py)."""
+"""Smoke tests for the centralized global SQLite REST API (api/server.py)."""
 
 import json
 import sys
@@ -12,10 +12,10 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 import server as api_server  # noqa: E402
-from atlas_pipeline.db import init_db, to_json, utc_now_iso  # noqa: E402
+from atlas_pipeline.db import init_db, utc_now_iso  # noqa: E402
 
 
-def test_api_nearby_and_health(tmp_path: Path, monkeypatch):
+def test_api_nearby_countries_and_health(tmp_path: Path, monkeypatch):
     db_path = tmp_path / "api_test.sqlite"
     conn = init_db(db_path, reset=True)
     now = utc_now_iso()
@@ -23,8 +23,9 @@ def test_api_nearby_and_health(tmp_path: Path, monkeypatch):
         """
         INSERT INTO facilities VALUES (
             'va-test-1', 'Test Ashburn Campus', 'Equinix', 'operating', 'colocation',
-            '21715 Filigree Ct', 'Ashburn', 'Loudoun County', 'VA', '20147',
-            39.0164, -77.4590, 120, NULL, NULL, 500, NULL, NULL, NULL, 2, 'test', '[]', ?, ?
+            '21715 Filigree Ct', 'Ashburn', 'Loudoun County', 'VA', 'US', 'United States',
+            'North America', '20147', 39.0164, -77.4590, 120, NULL, NULL, 500, NULL, NULL,
+            NULL, 2, 'test', '[]', ?, ?
         )
         """,
         (now, now),
@@ -40,6 +41,10 @@ def test_api_nearby_and_health(tmp_path: Path, monkeypatch):
     )
     conn.execute(
         "INSERT INTO state_policies VALUES ('VA', 'Virginia', 'active_with_guardrails', 1, 46.0, 'Summary', '[]', '[]', ?)",
+        (now,),
+    )
+    conn.execute(
+        "INSERT INTO country_policies VALUES ('US', 'United States', 'North America', 'active_with_guardrails', 52.0, 'Summary', '[]', '[]', ?)",
         (now,),
     )
     conn.commit()
@@ -65,6 +70,10 @@ def test_api_nearby_and_health(tmp_path: Path, monkeypatch):
         assert nearby["count"] == 1
         assert nearby["results"][0]["id"] == "va-test-1"
         assert nearby["results"][0]["distance_miles"] < 3.0
+
+        countries = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/countries", timeout=5).read())
+        assert len(countries["countries"]) == 1
+        assert countries["countries"][0]["country"] == "US"
 
         detail = json.loads(
             urllib.request.urlopen(f"http://127.0.0.1:{port}/api/facilities/va-test-1", timeout=5).read()

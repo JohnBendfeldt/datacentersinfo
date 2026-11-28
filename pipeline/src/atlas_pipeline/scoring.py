@@ -1,8 +1,8 @@
-"""Community Reception Index (CRI) scoring engine.
+"""Global Community Reception Index (CRI) scoring engine.
 
-Computes a transparent 0-100 reception score per U.S. data center facility:
-  0  = Strongly Resistant (moratoriums, bans, lawsuits, strong poll/public opposition)
-  50 = Mixed / Contested
+Computes a transparent 0-100 reception score per data center facility worldwide:
+  0   = Strongly Resistant (moratoriums, bans, lawsuits, strong poll/public opposition)
+  50  = Mixed / Contested
   100 = Strongly Welcoming (generous incentives, local approvals, supportive sentiment)
 """
 
@@ -16,10 +16,20 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from .config import ACTION_MATCH_RADIUS_MILES, CRI_WEIGHTS
+from .countries import EU_COUNTRIES
 from .db import to_json, utc_now_iso
 from .normalize import haversine_miles
 
 logger = logging.getLogger(__name__)
+
+REGION_DEFAULT_POLICY: dict[str, tuple[str, float]] = {
+    "North America": ("active_with_guardrails", 64.0),
+    "Europe": ("active_with_guardrails", 54.0),
+    "Asia-Pacific": ("active_generous", 66.0),
+    "Latin America": ("active_with_guardrails", 60.0),
+    "Middle East & Africa": ("active_generous", 70.0),
+    "Other": ("active_with_guardrails", 58.0),
+}
 
 
 def classify_cri_tier(score: float) -> str:
@@ -47,90 +57,126 @@ def _clamp(val: float, lo: float = 0.0, hi: float = 100.0) -> float:
 
 
 def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
-    """Compute and store CRI scores for every facility in atlas.sqlite."""
+    """Compute and store CRI scores for every global facility in atlas.sqlite."""
     now = utc_now_iso()
 
     facilities = conn.execute("SELECT * FROM facilities").fetchall()
     actions = conn.execute("SELECT * FROM civic_actions").fetchall()
-    policies = {
+    state_policies = {
         row["state"]: dict(row)
         for row in conn.execute("SELECT * FROM state_policies").fetchall()
+    }
+    country_policies = {
+        row["country"]: dict(row)
+        for row in conn.execute("SELECT * FROM country_policies").fetchall()
     }
     polls = [dict(row) for row in conn.execute("SELECT * FROM polls ORDER BY field_date DESC").fetchall()]
     sentiment_rows = [
         dict(row) for row in conn.execute("SELECT * FROM sentiment_items").fetchall()
     ]
 
-    # 1. Index polls by state and build national baseline (weighted recent 2026 polls)
+    # 1. Index polls hierarchically: US state -> country -> regional (EU) -> global
     state_polls: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    national_polls: list[dict[str, Any]] = []
+    country_polls: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    eu_polls: list[dict[str, Any]] = []
+    global_polls: list[dict[str, Any]] = []
+
     for p in polls:
-        if p["scope"] == "state" and p["state"]:
+        sc = p["scope"]
+        if sc == "state" and p.get("state"):
             state_polls[p["state"]].append(p)
-        elif p["scope"] == "national":
-            national_polls.append(p)
+        elif sc == "country" and p.get("country"):
+            country_polls[p["country"]].append(p)
+        elif sc == "regional" and p.get("country") == "EU":
+            eu_polls.append(p)
+        elif sc == "global":
+            global_polls.append(p)
+        elif sc == "national":
+            country_polls[p.get("country") or "US"].append(p)
 
-    # Blend latest national polls for a balanced national baseline
-    if national_polls:
-        nat_score = sum(p["poll_score"] for p in national_polls[:4]) / min(4, len(national_polls))
-        primary_nat_poll_id = national_polls[0]["id"]
-    else:
-        nat_score = 40.0
-        primary_nat_poll_id = None
+    us_nat_polls = country_polls.get("US", [])
+    us_nat_score = (
+        sum(p["poll_score"] for p in us_nat_polls[:4]) / min(4, len(us_nat_polls))
+        if us_nat_polls
+        else 40.0
+    )
+    us_primary_poll_id = us_nat_polls[0]["id"] if us_nat_polls else None
+    eu_poll_score = float(eu_polls[0]["poll_score"]) if eu_polls else 38.0
+    eu_poll_id = eu_polls[0]["id"] if eu_polls else None
+    global_poll_score = float(global_polls[0]["poll_score"]) if global_polls else 46.0
+    global_poll_id = global_polls[0]["id"] if global_polls else None
 
-    # 2. Index statewide & federal bills per state for Legislation pillar
+    # 2. Index statewide bills (US) and all local geocoded actions globally
     state_leg_actions: dict[str, list[dict[str, Any]]] = defaultdict(list)
     local_actions_grid: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
-    CELL_DEG = 0.40  # ~22–28 miles per grid cell
+    CELL_DEG = 0.40
 
     for row in actions:
         a = dict(row)
         a["action_types"] = json.loads(a["action_types_json"] or "[]")
         a["issue_categories"] = json.loads(a["issue_categories_json"] or "[]")
         a["opposition_groups"] = json.loads(a["opposition_groups_json"] or "[]")
-        if a["scope"] == "statewide":
+        if a["country"] == "US" and a["scope"] == "statewide" and a["state"]:
             state_leg_actions[a["state"]].append(a)
         if a["lat"] is not None and a["lng"] is not None and a["scope"] == "local":
             cx = int(math.floor(a["lat"] / CELL_DEG))
             cy = int(math.floor(a["lng"] / CELL_DEG))
             local_actions_grid[(cx, cy)].append(a)
 
-    # 3. Precompute state-level legislation pillar scores
+    # 3. Precompute U.S. state legislation pillar scores
     state_legislation_score: dict[str, float] = {}
-    for state_code, pol in policies.items():
+    for state_code, pol in state_policies.items():
         base = float(pol["policy_score"])
         leg_items = state_leg_actions.get(state_code, [])
         if leg_items:
-            # Adjust base policy climate modestly using recent state legislative actions
             avg_stance = sum(float(i["stance_score"]) for i in leg_items) / len(leg_items)
-            # Volume factor caps influence at ±18 points
             vol_factor = min(1.0, len(leg_items) / 8.0)
             leg_score = _clamp(base + avg_stance * 18.0 * vol_factor)
         else:
             leg_score = _clamp(base)
         state_legislation_score[state_code] = leg_score
 
-    # 4. Index sentiment items by state and extract lowercase text for local city/operator matching
-    sentiment_by_state: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    # 4. Index sentiment items by US state and by ISO country
+    sentiment_by_us_state: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    sentiment_by_country: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for s in sentiment_rows:
         s["topics"] = json.loads(s["topics_json"] or "[]")
         s["_haystack"] = f"{s['title']} {s.get('snippet') or ''} {s.get('city_or_county') or ''}".lower()
-        sentiment_by_state[s["state"] or "US"].append(s)
+        cc = s.get("country") or "US"
+        sentiment_by_country[cc].append(s)
+        if cc == "US" and s.get("state"):
+            sentiment_by_us_state[s["state"]].append(s)
 
-    # 5. Compute CRI for every facility
+    # 5. Compute CRI for every global facility
     conn.execute("DELETE FROM cri_scores")
     cri_batch: list[tuple[Any, ...]] = []
     sentiment_facility_links: list[tuple[str, str]] = []
 
     for fac in facilities:
         fid = fac["id"]
+        country = fac["country"] or "US"
         state = fac["state"]
+        region = fac["region"] or "Other"
         lat = float(fac["lat"])
         lng = float(fac["lng"])
         status = fac["status"]
         operator = (fac["operator"] or "").lower()
         city = (fac["city"] or "").lower()
         county_short = (fac["county"] or "").lower().replace(" county", "").strip()
+
+        # Resolve policy profile (US state -> country -> regional default)
+        has_explicit_policy = False
+        if country == "US" and state and state in state_policies:
+            pol_status = state_policies[state]["incentive_status"]
+            legislation_score = state_legislation_score.get(state, 50.0)
+            has_explicit_policy = True
+        elif country in country_policies:
+            pol_status = country_policies[country]["incentive_status"]
+            legislation_score = _clamp(float(country_policies[country]["policy_score"]))
+            has_explicit_policy = True
+        else:
+            pol_status, default_score = REGION_DEFAULT_POLICY.get(region, ("active_with_guardrails", 58.0))
+            legislation_score = default_score
 
         # --- Pillar 1: Local Civic Actions & Activism (0..100) ---
         cx = int(math.floor(lat / CELL_DEG))
@@ -148,18 +194,21 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
         lawsuit_cnt = 0
         issue_counter: Counter[str] = Counter()
 
-        # Baseline local reception prior to local civic action evidence:
-        # Established operating facilities with zero local friction sit welcoming (higher in active_generous states);
-        # cancelled sites start strongly resistant (14); proposed/under-construction reflect local permit status.
-        pol_status = (policies.get(state) or {}).get("incentive_status", "active_with_guardrails")
         if status == "cancelled":
             activism_score = 14.0
         elif status == "operating":
-            activism_score = 78.0 if pol_status == "active_generous" else (68.0 if pol_status == "active_with_guardrails" else 56.0)
+            if pol_status == "active_generous":
+                activism_score = 78.0
+            elif pol_status == "active_with_guardrails":
+                activism_score = 66.0
+            elif pol_status == "under_review":
+                activism_score = 54.0
+            else:
+                activism_score = 44.0
         elif status == "under_construction":
-            activism_score = 72.0 if pol_status == "active_generous" else 60.0
+            activism_score = 72.0 if pol_status == "active_generous" else 58.0
         else:
-            activism_score = 54.0
+            activism_score = 52.0
 
         if nearby:
             weighted_stance_num = 0.0
@@ -176,9 +225,7 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
                 for iss in act["issue_categories"]:
                     issue_counter[iss] += 1
 
-                # Distance decay: immediate site (<3 mi) gets ~1.0, 25 mi gets ~0.2
                 prox_w = 1.0 / (1.0 + (dist / 7.0) ** 1.3)
-                # Boost weight if same operator or exact project name match
                 act_comp = (act.get("company") or "").lower()
                 if operator and act_comp and (operator in act_comp or act_comp in operator):
                     prox_w *= 1.8
@@ -196,41 +243,54 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
                     direct_approval_hits += 1
 
             avg_local_stance = weighted_stance_num / max(weighted_stance_den, 1e-6)
-            # Volume intensity scales smoothly with count of nearby actions
             intensity = min(1.0, 0.48 + 0.14 * math.log1p(len(nearby)) + 0.08 * direct_resistance_hits)
-            # Blend from status prior toward local evidence
             evidence_score = 50.0 + avg_local_stance * 46.0
             activism_score = activism_score * (1.0 - intensity) + evidence_score * intensity
 
-            # Extra explicit penalty for active local moratoriums or lawsuits within 10 miles
             if any("moratorium" in a["action_types"] and d <= 10.0 and a.get("community_outcome") != "loss" for d, a in nearby):
                 activism_score = min(activism_score, 28.0)
             if status == "cancelled":
                 activism_score = min(activism_score, 16.0)
             elif direct_approval_hits >= 1 and direct_resistance_hits == 0:
-                activism_score = max(activism_score, 74.0)
+                activism_score = max(activism_score, 76.0)
 
         activism_score = _clamp(activism_score)
 
-        # --- Pillar 2: State Legislation & Tax Policy (0..100) ---
-        legislation_score = state_legislation_score.get(state, 50.0)
-
         # --- Pillar 3: Public Opinion Polling (0..100) ---
-        spolls = state_polls.get(state, [])
-        if spolls:
-            polling_score = _clamp(0.75 * float(spolls[0]["poll_score"]) + 0.25 * nat_score)
+        if country == "US" and state and state in state_polls:
+            polling_score = _clamp(0.75 * float(state_polls[state][0]["poll_score"]) + 0.25 * us_nat_score)
             poll_scope = "state"
-            poll_id = spolls[0]["id"]
+            poll_id = state_polls[state][0]["id"]
+            strong_poll = True
+        elif country != "US" and country in country_polls:
+            polling_score = _clamp(float(country_polls[country][0]["poll_score"]))
+            poll_scope = "country"
+            poll_id = country_polls[country][0]["id"]
+            strong_poll = True
+        elif country == "US":
+            polling_score = _clamp(0.60 * us_nat_score + 0.40 * legislation_score)
+            poll_scope = "country"
+            poll_id = us_primary_poll_id
+            strong_poll = False
+        elif country in EU_COUNTRIES and eu_poll_id:
+            polling_score = _clamp(0.55 * eu_poll_score + 0.45 * legislation_score)
+            poll_scope = "regional"
+            poll_id = eu_poll_id
+            strong_poll = False
         else:
-            # No state-specific poll yet: anchor lightly to national mood + state policy direction
-            polling_score = _clamp(0.60 * nat_score + 0.40 * legislation_score)
-            poll_scope = "national"
-            poll_id = primary_nat_poll_id
+            polling_score = _clamp(0.40 * global_poll_score + 0.60 * legislation_score)
+            poll_scope = "global"
+            poll_id = global_poll_id
+            strong_poll = False
 
         # --- Pillar 4: Popular Sentiment — Reddit, Complaints & Local News (0..100) ---
-        state_sent = sentiment_by_state.get(state, [])
+        pool = (
+            sentiment_by_us_state.get(state, [])
+            if (country == "US" and state)
+            else sentiment_by_country.get(country, [])
+        )
         local_matches: list[tuple[float, dict[str, Any]]] = []
-        for s in state_sent:
+        for s in pool:
             hay = s["_haystack"]
             match_w = 0.0
             if city and len(city) >= 4 and city in hay:
@@ -241,7 +301,7 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
                 match_w += 1.8
             if match_w > 0:
                 local_matches.append((match_w, s))
-                if match_w >= 2.5 and len(sentiment_facility_links) < 8000:
+                if match_w >= 2.5 and len(sentiment_facility_links) < 12000:
                     sentiment_facility_links.append((fid, s["id"]))
 
         if local_matches:
@@ -256,28 +316,25 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
                 for t in s["topics"]:
                     if t != "general":
                         issue_counter[t] += 1
-        elif state_sent:
-            # State-level Reddit & news sentiment fallback
-            sorted_st = sorted(state_sent, key=lambda s: s.get("engagement", 0), reverse=True)[:15]
+        elif pool:
+            sorted_st = sorted(pool, key=lambda s: s.get("engagement", 0), reverse=True)[:15]
             num = sum((1.0 + math.log1p(max(0, s.get("engagement", 0))) * 0.2) * float(s["sentiment_score"]) for s in sorted_st)
             den = sum(1.0 + math.log1p(max(0, s.get("engagement", 0))) * 0.2 for s in sorted_st)
             avg_s = num / max(den, 1e-6)
-            sentiment_pillar = _clamp(50.0 + avg_s * 38.0)
+            # Blend country/state sentiment modestly with policy so sparse feeds stay stable
+            sentiment_pillar = _clamp(0.70 * (50.0 + avg_s * 38.0) + 0.30 * legislation_score)
             matched_sent_ids = [s["id"] for s in sorted_st[:6]]
             for s in sorted_st[:6]:
                 for t in s["topics"]:
                     if t != "general":
                         issue_counter[t] += 1
         else:
-            # No local/state posts yet: gently mirror policy climate around neutral
-            sentiment_pillar = _clamp(0.45 * 50.0 + 0.55 * legislation_score)
+            sentiment_pillar = _clamp(0.35 * 50.0 + 0.65 * legislation_score)
             matched_sent_ids = []
 
         # --- Composite CRI Score (0..100) ---
-        # When only a coarse national poll is available (no state poll), gently reduce polling weight
-        # from 20% to 12% and allocate the remaining 8% to observed local activism & state policy.
         w = CRI_WEIGHTS
-        if poll_scope == "state":
+        if strong_poll:
             w_act, w_leg, w_poll, w_sent = w["activism"], w["legislation"], w["polling"], w["sentiment"]
         else:
             w_act, w_leg, w_poll, w_sent = w["activism"] + 0.04, w["legislation"] + 0.04, w["polling"] - 0.08, w["sentiment"]
@@ -288,23 +345,24 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
             + w_poll * polling_score
             + w_sent * sentiment_pillar
         )
-        # Ensure extreme cancelled/moratorium-blocked sites stay clearly on the Resistance side
         if status == "cancelled":
             cri = min(cri, 26.0)
         cri = _clamp(cri)
         tier = classify_cri_tier(cri)
 
         # --- Data Confidence Score (0.0..1.0) ---
-        conf = 0.25  # Base from geocoded facility + 50-state policy profile + national poll
+        conf = 0.22 if has_explicit_policy else 0.16
         if int(fac["source_count"] or 1) >= 2:
             conf += 0.12
         if nearby:
             conf += min(0.28, 0.14 + 0.04 * len(nearby))
-        if poll_scope == "state":
-            conf += 0.15
+        if strong_poll:
+            conf += 0.16
+        elif poll_scope in ("country", "regional"):
+            conf += 0.06
         if local_matches:
             conf += 0.18
-        elif state_sent:
+        elif pool:
             conf += 0.08
         conf = round(min(0.98, conf), 2)
         conf_tier = classify_confidence_tier(conf)
@@ -313,25 +371,11 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
         nearby_ids = [a["id"] for _, a in nearby[:8]]
 
         cri_batch.append((
-            fid,
-            cri,
-            tier,
-            activism_score,
-            legislation_score,
-            polling_score,
-            sentiment_pillar,
-            conf,
-            conf_tier,
-            len(nearby),
-            moratorium_cnt,
-            lawsuit_cnt,
-            len(local_matches) if local_matches else len(matched_sent_ids),
-            poll_scope,
-            poll_id,
-            to_json(top_issues),
-            to_json(nearby_ids),
-            to_json(matched_sent_ids),
-            now,
+            fid, cri, tier, activism_score, legislation_score, polling_score,
+            sentiment_pillar, conf, conf_tier, len(nearby), moratorium_cnt,
+            lawsuit_cnt, len(local_matches) if local_matches else len(matched_sent_ids),
+            poll_scope, poll_id, to_json(top_issues), to_json(nearby_ids),
+            to_json(matched_sent_ids), now,
         ))
 
     conn.executemany(
@@ -347,7 +391,6 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
         cri_batch,
     )
 
-    # Record best matched facility back onto sentiment_items (first high-confidence match wins)
     seen_sent: set[str] = set()
     unique_links = []
     for fid, sid in sentiment_facility_links:
@@ -359,5 +402,5 @@ def compute_all_cri_scores(conn: sqlite3.Connection) -> int:
         unique_links,
     )
     conn.commit()
-    logger.info("Computed Community Reception Index (CRI) for %d facilities", len(cri_batch))
+    logger.info("Computed global Community Reception Index (CRI) for %d facilities", len(cri_batch))
     return len(cri_batch)
