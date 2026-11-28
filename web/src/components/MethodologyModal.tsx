@@ -122,7 +122,7 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             >
               John Bendfeldt
             </a>{' '}
-            (built with Antigravity) as a free, open civic resource — alongside other free learning tools like{' '}
+            (built with Antigravity) as a free, open civic resource — alongside other free projects like{' '}
             <a
               href="https://basiclanguage.school"
               target="_blank"
@@ -133,14 +133,14 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             </a>{' '}
             and{' '}
             <a
-              href="https://paintthepresidents.com"
+              href="https://jbfit.studio"
               target="_blank"
               rel="noopener noreferrer"
               style={{ fontWeight: 600 }}
             >
-              Paint the Presidents
-            </a>
-            .
+              JB Fit Studio
+            </a>{' '}
+            (FTMS workout app).
           </p>
 
           <p style={{ marginBottom: 0 }}>
