@@ -181,3 +181,22 @@ CREATE TABLE IF NOT EXISTS cri_scores (
 
 CREATE INDEX IF NOT EXISTS idx_cri_score ON cri_scores(cri_score);
 CREATE INDEX IF NOT EXISTS idx_cri_tier ON cri_scores(cri_tier);
+
+CREATE TABLE IF NOT EXISTS community_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    signal_type TEXT NOT NULL,                -- missing_site | civic_action | complaint | correction
+    facility_id TEXT,
+    facility_name TEXT,
+    location TEXT NOT NULL,
+    country TEXT,
+    state TEXT,
+    lat REAL,
+    lng REAL,
+    details TEXT NOT NULL,
+    source_url TEXT,
+    reporter_role TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    submitted_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_submissions_status ON community_submissions(status);

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in Chile — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 36 data centers in Chile with Community Reception Index (39.6/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/chile/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Chile — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 36 data centers in Chile with Community Reception Index (39.6/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/chile/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in Chile — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 36 data centers in Chile with Community Reception Index (39.6/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Chile", "description": "Interactive map of 36 data centers in Chile with Community Reception Index (39.6/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/chile/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / Chile</div>
+        <h1>Data Centers in Chile</h1>
+        <p class="lead">
+          Explore <strong>36</strong> tracked data centers in Chile (Latin America),
+          with an average Community Reception Index (CRI) of <strong style="color:#d95f36">39.6/100 (Leaning Resistant)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=CL">View Chile on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=CL&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">36</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#d95f36">39.6</div><div class="metric-lbl">Avg CRI (Leaning Resistant)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">27</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">0</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">Major South American cloud hub (Santiago) with strong solar/wind power, tempered by landmark environmental court rulings over aquifer depletion (Google Cerrillos) and drought scrutiny.</p>
+          <ul class="clean"><li>Environmental Court (SEA) water-impact rulings</li><li>National Data Center Plan (2024-2030) sustainability framework</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in Chile</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=landmark-cl-google-cerrillos">Google Cerrillos Campus (Air-Cooled Redesign)</a></td>
+              <td>Google</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 39</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-gtd-chile-moneda-88981d9d">GTD Chile - Moneda</a></td>
+              <td>GTD Internet</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-adexus-santiago-48504217">Adexus Santiago</a></td>
+              <td>Adexus S.A.</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-ascenty-scl01-santiago-074b3675">Ascenty SCL01 - Santiago</a></td>
+              <td>Ascenty DataCenters e Telecom</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-bynarya-97f16b27">Bynarya</a></td>
+              <td>Bynarya SpA</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-cmet-ed6e1ff4">CMET</a></td>
+              <td>CMET SACI</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-cirion-santiago-de-chile-san1-f5406d19">Cirion Santiago de Chile - SAN1</a></td>
+              <td>Cirion</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-dc-porvenir-08e39672">DC Porvenir</a></td>
+              <td>Ingeniería e Informática Asociada Ltda (IIA Ltda)</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-datacenter-siptelchile-0d654d48">DataCenter Siptelchile</a></td>
+              <td>SERVICIOS INGENIERIA Y PRODUCTOS EN TELECOMUNICACIONES SpA (SIPTEL CHILE)</td>
+              <td class="hide-sm">Las Condes</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-edgeconnex-santiago-edcscl01-a9be9d97">EdgeConneX Santiago (EDCSCL01)</a></td>
+              <td>EdgeConneX</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 38</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-equinix-st1-st2-santiago-58cb9e28">Equinix ST1/ST2 - Santiago</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-gtd-chile-panamericana-e234fdc9">GTD Chile - Panamericana</a></td>
+              <td>GTD Internet</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-grupo-zgh-colina-9e887a52">Grupo ZGH - Colina</a></td>
+              <td>Grupo ZGH SpA</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 38</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-grupo-zgh-la-florida-fe5796a5">Grupo ZGH - La Florida</a></td>
+              <td>Grupo ZGH SpA</td>
+              <td class="hide-sm">La Florida</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-internexa-santiago-de-chile-f38b767f">Internexa Santiago de Chile</a></td>
+              <td>InterNexa Chile S.A.</td>
+              <td class="hide-sm">Santiago de Chile</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-intesis-chile-6e9f6616">Intesis Chile</a></td>
+              <td>INTESIS CHILE S.A</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-mediaflog-60a790d2">Mediaflog</a></td>
+              <td>COMUNICACIONES Y SERVICIOS MEDIAFLOG LTDA.</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-netglobalis-d03987c8">Netglobalis</a></td>
+              <td>MCL Internet</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-powerhost-santiago-a3275807">PowerHost Santiago</a></td>
+              <td>PowerHost IXMETRO</td>
+              <td class="hide-sm">Santiago</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 37</span></td>
+            </tr><tr>
+              <td><a href="/?facility=cl-quilicura-f2dd8254">Quilicura</a></td>
+              <td>Google</td>
+              <td class="hide-sm">Quilicura</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 39</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

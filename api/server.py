@@ -13,6 +13,7 @@ import json
 import math
 import os
 import sqlite3
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -50,9 +51,70 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path != "/api/submissions":
+            self._send_json(404, {"error": "Unknown POST endpoint", "endpoints": ["/api/submissions"]})
+            return
+        if not DB_PATH.exists():
+            self._send_json(503, {"error": "Centralized database not built yet."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length <= 0 or length > 32768:
+            self._send_json(400, {"error": "Invalid request payload size"})
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(400, {"error": "Malformed JSON payload"})
+            return
+
+        signal_type = str(payload.get("signal_type", "")).strip()
+        location = str(payload.get("location", "")).strip()
+        details = str(payload.get("details", "")).strip()
+        if signal_type not in {"missing_site", "civic_action", "complaint", "correction"}:
+            self._send_json(400, {"error": "Invalid signal_type"})
+            return
+        if not location or len(details) < 10:
+            self._send_json(400, {"error": "Location and at least 10 characters of details are required"})
+            return
+
+        now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        conn = get_db()
+        try:
+            cur = conn.execute(
+                """
+                INSERT INTO community_submissions (
+                    signal_type, facility_id, facility_name, location, country, state,
+                    lat, lng, details, source_url, reporter_role, status, submitted_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+                """,
+                (
+                    signal_type,
+                    (payload.get("facility_id") or None),
+                    (str(payload.get("facility_name", "")).strip()[:200] or None),
+                    location[:250],
+                    (str(payload.get("country", "")).strip()[:4].upper() or None),
+                    (str(payload.get("state", "")).strip()[:60] or None),
+                    payload.get("lat"),
+                    payload.get("lng"),
+                    details[:4000],
+                    (str(payload.get("source_url", "")).strip()[:500] or None),
+                    (str(payload.get("reporter_role", "")).strip()[:80] or None),
+                    now,
+                ),
+            )
+            conn.commit()
+            self._send_json(201, {"status": "received", "id": cur.lastrowid, "submitted_at": now})
+        finally:
+            conn.close()
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)

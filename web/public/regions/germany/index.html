@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in Germany — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 289 data centers in Germany with Community Reception Index (51.1/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/germany/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Germany — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 289 data centers in Germany with Community Reception Index (51.1/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/germany/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in Germany — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 289 data centers in Germany with Community Reception Index (51.1/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Germany", "description": "Interactive map of 289 data centers in Germany with Community Reception Index (51.1/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/germany/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / Germany</div>
+        <h1>Data Centers in Germany</h1>
+        <p class="lead">
+          Explore <strong>289</strong> tracked data centers in Germany (Europe),
+          with an average Community Reception Index (CRI) of <strong style="color:#8e7f6d">51.1/100 (Mixed / Contested)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=DE">View Germany on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=DE&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">289</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#8e7f6d">51.1</div><div class="metric-lbl">Avg CRI (Mixed / Contested)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">54</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">0</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">Europe&#x27;s premier interconnection hub (Frankfurt) governed by the world&#x27;s strictest efficiency statute (EnEfG): mandatory PUE ≤ 1.2 for new builds (July 2026), waste-heat reuse, and 100% renewables by 2027.</p>
+          <ul class="clean"><li>Energy Efficiency Act (EnEfG) PUE ≤ 1.2 &amp; 10% waste-heat recovery (2026)</li><li>100% renewable electricity mandate starting Jan 2027</li><li>Frankfurt local zoning &amp; grid queues</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in Germany</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=de-china-mobile-international-frankfu-93f4104b">China Mobile International - Frankfurt DC</a></td>
+              <td>China Mobile International Limited</td>
+              <td class="hide-sm">Mörfelden-Walldorf</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 42</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-darz-0486dac0">DARZ</a></td>
+              <td>DARZ GmbH</td>
+              <td class="hide-sm">Darmstadt</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 43</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-datacenter-berlin-mahlsdorf-rzb-p--727c3165">Datacenter Berlin Mahlsdorf (RZB) - PŸUR Business</a></td>
+              <td>HLkomm Telekommunikations GmbH</td>
+              <td class="hide-sm">Berlin</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 43</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-keppel-data-centres-kelsterbach-da-e9245c5e">Keppel Data Centres | Kelsterbach Data Centre</a></td>
+              <td>Keppel Data Centres Holding Pte Ltd</td>
+              <td class="hide-sm">Kelsterbach</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 42</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-keppel-data-centres-keppel-dc-fran-86816d14">Keppel Data Centres | Keppel DC Frankfurt 1</a></td>
+              <td>Keppel Data Centres Holding Pte Ltd</td>
+              <td class="hide-sm">Frankfurt</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 44</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-ntt-frankfurt-3-data-center-fra3-3b1d8f46">NTT Frankfurt 3 Data Center (FRA3)</a></td>
+              <td>NTT Global Data Centers</td>
+              <td class="hide-sm">Rüsselsheim</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 43</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-maincubes-fra01-499cfbfc">maincubes FRA01</a></td>
+              <td>maincubes one GmbH</td>
+              <td class="hide-sm">Offenbach</td>
+              <td><span class="pill" style="color:#d95f36;background:#d95f3618">CRI 42</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-3u-rechenzentrum-hannover-f246255b">3U Rechenzentrum Hannover</a></td>
+              <td>3U TELECOM GmbH</td>
+              <td class="hide-sm">Hannover</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-3u-rechenzentrum-marburg-1ea937c1">3U Rechenzentrum Marburg</a></td>
+              <td>3U TELECOM GmbH</td>
+              <td class="hide-sm">Marburg</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-akquinet-nor01-1da2e51b">Akquinet NOR01</a></td>
+              <td>akquinet outsourcing gGmbH</td>
+              <td class="hide-sm">Norderstedt</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-bitel-bielefeld-21eb97f4">BITel Bielefeld</a></td>
+              <td>BITel Gesellschaft fuer Telekommunikation mbH</td>
+              <td class="hide-sm">Bielefeld</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-dts-datacenter-herford-d8efc268">DTS DataCenter Herford</a></td>
+              <td>DTS Service GmbH</td>
+              <td class="hide-sm">Herford</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-datacenter-leipzig-lindenau-rzw-p--f6ad04dd">Datacenter Leipzig Lindenau (RZW) - PŸUR Business</a></td>
+              <td>HLkomm Telekommunikations GmbH</td>
+              <td class="hide-sm">Leipzig</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-deutschherrnkarree-e2f8b873">Deutschherrnkarree</a></td>
+              <td>Treureal Property Management GmbH</td>
+              <td class="hide-sm">Nuremberg</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-exa-edge-dc-hilden-d817b5f3">EXA Edge DC Hilden</a></td>
+              <td>EXA Infrastructure</td>
+              <td class="hide-sm">Hilden</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-exa-edge-dc-kehl-36b4bbd3">EXA Edge DC Kehl</a></td>
+              <td>EXA Infrastructure</td>
+              <td class="hide-sm">Kehl</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-edgeconnex-munich-edcmuc01-863e3848">EdgeConneX Munich (EDCMUC01)</a></td>
+              <td>EdgeConneX</td>
+              <td class="hide-sm">Munich</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-equinix-mu1-mu3-munich-80ae2f4f">Equinix MU1/MU3 - Munich</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Munich</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-gfr-datacenter-bochum-3884ba69">GFR DataCenter Bochum</a></td>
+              <td>Glasfaser Ruhr GmbH &amp; Co. KG</td>
+              <td class="hide-sm">Bochum</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr><tr>
+              <td><a href="/?facility=de-hetzner-online-fsn1-falkenstein-53368544">Hetzner Online FSN1 (Falkenstein)</a></td>
+              <td>Hetzner</td>
+              <td class="hide-sm">Falkenstein</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 53</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

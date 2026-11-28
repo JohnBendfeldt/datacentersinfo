@@ -79,6 +79,22 @@ def test_api_nearby_countries_and_health(tmp_path: Path, monkeypatch):
             urllib.request.urlopen(f"http://127.0.0.1:{port}/api/facilities/va-test-1", timeout=5).read()
         )
         assert detail["cri_score"] == 38.5
+
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/submissions",
+            data=json.dumps({
+                "signal_type": "civic_action",
+                "location": "Ashburn, VA, US",
+                "facility_id": "va-test-1",
+                "details": "County planning commission scheduled a public zoning review hearing.",
+                "source_url": "https://example.org/hearing",
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        sub_res = json.loads(urllib.request.urlopen(req, timeout=5).read())
+        assert sub_res["status"] == "received"
+        assert sub_res["id"] >= 1
     finally:
         httpd.shutdown()
         httpd.server_close()

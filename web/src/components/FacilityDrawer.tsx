@@ -1,4 +1,5 @@
-import { ExternalLink, MapPin, ShieldAlert, X } from 'lucide-react';
+import { useState } from 'react';
+import { Check, ExternalLink, MapPin, Share2, ShieldAlert, X } from 'lucide-react';
 import type {
   CivicActionDetail,
   CountrySummary,
@@ -31,6 +32,8 @@ interface FacilityDrawerProps {
   sentimentById: Record<string, SentimentItem>;
   stateSummary: StateSummary | undefined;
   countrySummary: CountrySummary | undefined;
+  onReportSignal: (facility: FacilityFeature) => void;
+  onCopyFacilityLink: (facilityId: string) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -43,8 +46,11 @@ export function FacilityDrawer({
   sentimentById,
   stateSummary,
   countrySummary,
+  onReportSignal,
+  onCopyFacilityLink,
   onClose,
 }: FacilityDrawerProps) {
+  const [copiedLink, setCopiedLink] = useState(false);
   const p = facility.properties;
   const [lng, lat] = facility.geometry.coordinates;
   const criColor = getCriColor(p.cri);
@@ -128,12 +134,6 @@ export function FacilityDrawer({
     })
     .join(', ');
 
-  const issueReportUrl = `https://github.com/JohnBendfeldt/us-datacenter-atlas/issues/new?title=${encodeURIComponent(
-    `[Data Update] ${p.name} (${p.state ? `${p.state}, ` : ''}${p.cc})`,
-  )}&body=${encodeURIComponent(
-    `Facility ID: \`${p.id}\`\nCountry: ${p.cname} (${p.cc})\nCoordinates: ${lat}, ${lng}\n\nDescribe updated status, local complaint, meeting, petition, or source link:\n`,
-  )}`;
-
   const pollScopeHeading = poll
     ? poll.scope === 'state'
       ? `${poll.state} State Poll`
@@ -143,6 +143,14 @@ export function FacilityDrawer({
           ? 'European Regional Poll'
           : 'Global Baseline Poll'
     : '';
+
+  const handleCopyLink = async () => {
+    const ok = await onCopyFacilityLink(p.id);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
 
   return (
     <aside className="facility-drawer" aria-label="Facility Community Reception Index details" id="facility-detail-drawer">
@@ -165,15 +173,27 @@ export function FacilityDrawer({
             </div>
           )}
         </div>
-        <button
-          id="btn-close-drawer"
-          type="button"
-          className="icon-btn"
-          onClick={onClose}
-          aria-label="Close facility details"
-        >
-          <X size={16} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <button
+            id="btn-share-facility"
+            type="button"
+            className="icon-btn"
+            onClick={handleCopyLink}
+            title={copiedLink ? 'Link copied!' : 'Copy direct link to this facility'}
+            aria-label="Copy direct link to this facility"
+          >
+            {copiedLink ? <Check size={15} style={{ color: 'var(--wel-strong)' }} /> : <Share2 size={15} />}
+          </button>
+          <button
+            id="btn-close-drawer"
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Close facility details"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </header>
 
       <div className="drawer-body">
@@ -552,15 +572,21 @@ export function FacilityDrawer({
               </a>
             </div>
           )}
-          <a
-            href={issueReportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            id="btn-drawer-report-signal"
+            type="button"
             className="evidence-link"
-            style={{ color: 'var(--ink-secondary)' }}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              cursor: 'pointer',
+              color: 'var(--ink-secondary)',
+            }}
+            onClick={() => onReportSignal(facility)}
           >
             <span>Submit a correction, local hearing, or community signal →</span>
-          </a>
+          </button>
         </div>
       </div>
     </aside>

@@ -1,0 +1,35 @@
+name: Submit Community Signal or Site Update
+description: Report a missing/proposed data center, local moratorium, public hearing, noise/water complaint, or correction for datacentersinfo.com.
+title: "[Signal] "
+labels: ["community-signal"]
+body:
+  - type: dropdown
+    id: signal_type
+    attributes:
+      label: Signal Type
+      options:
+        - Missing or Proposed Data Center
+        - Local Moratorium / Zoning Vote / Public Hearing
+        - Community Complaint (Noise, Water, Utility Bills)
+        - Facility Status or Data Correction
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Location (City, State/Region, Country & Coordinates if known)
+      placeholder: "e.g., Ashburn, VA, US (39.0438, -77.4874) or Dublin, Ireland"
+    validations:
+      required: true
+  - type: input
+    id: facility_name
+    attributes:
+      label: Facility Name / Operator (if applicable)
+      placeholder: "e.g., AWS, Microsoft, Equinix, or proposed campus name"
+  - type: textarea
+    id: details
+    attributes:
+      label: Details & Primary Source Link(s)
+      description: Include news articles, municipal agendas, planning filings, petitions, or resident reports so reviewers can verify and cite it.
+    validations:
+      required: true

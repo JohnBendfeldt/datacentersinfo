@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in Netherlands — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 190 data centers in Netherlands with Community Reception Index (31.5/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/netherlands/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Netherlands — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 190 data centers in Netherlands with Community Reception Index (31.5/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/netherlands/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in Netherlands — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 190 data centers in Netherlands with Community Reception Index (31.5/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Netherlands", "description": "Interactive map of 190 data centers in Netherlands with Community Reception Index (31.5/100, Leaning Resistant), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/netherlands/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / Netherlands</div>
+        <h1>Data Centers in Netherlands</h1>
+        <p class="lead">
+          Explore <strong>190</strong> tracked data centers in Netherlands (Europe),
+          with an average Community Reception Index (CRI) of <strong style="color:#d95f36">31.5/100 (Leaning Resistant)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=NL">View Netherlands on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=NL&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">190</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#d95f36">31.5</div><div class="metric-lbl">Avg CRI (Leaning Resistant)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">190</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">0</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">National restriction bans new hyperscale campuses (&gt;70 MW / &gt;10 ha) outside designated Hollands Kroon &amp; Eemshaven zones following the Zeewolde cancellation and acute grid congestion.</p>
+          <ul class="clean"><li>National hyperscale siting restriction outside Agriport &amp; Eemshaven</li><li>Amsterdam &amp; Haarlemmermeer local grid caps</li><li>EU EED energy reporting compliance</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in Netherlands</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=landmark-nl-meta-zeewolde-cancelled">Meta Zeewolde Hyperscale Proposal (Cancelled)</a></td>
+              <td>Meta</td>
+              <td class="hide-sm">Zeewolde</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 21</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-cellnex-datacenter-hilversum-27434f3f">Cellnex Datacenter Hilversum</a></td>
+              <td>Cellnex Netherlands B.V.</td>
+              <td class="hide-sm">Hilversum</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-eurofiber-datacenter-utrecht-1-656ad61b">Eurofiber Datacenter Utrecht 1</a></td>
+              <td>Eurofiber</td>
+              <td class="hide-sm">Groenekan</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-mediagateway-ec277dbd">Mediagateway</a></td>
+              <td>Ericsson Broadcast Services Netherlands</td>
+              <td class="hide-sm">Hilversum</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-northc-almere-98ddd09e">NorthC Almere</a></td>
+              <td>NorthC Datacenters</td>
+              <td class="hide-sm">Almere</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 25</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-bit-1-17b9d603">BIT-1</a></td>
+              <td>BIT BV</td>
+              <td class="hide-sm">Ede</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-cellnex-datacenter-alphen-aan-den--d7941282">Cellnex Datacenter Alphen aan den Rijn</a></td>
+              <td>Cellnex Netherlands B.V.</td>
+              <td class="hide-sm">Alphen aan den Rijn</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 28</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-cogent-amsterdam-b6f5915f">Cogent Amsterdam</a></td>
+              <td>Cogent Communications, Inc.</td>
+              <td class="hide-sm">Halfweg</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-dataone-ams1-7999cc57">Dataone AMS1</a></td>
+              <td>Dataone BV</td>
+              <td class="hide-sm">Wormer</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-digital-realty-ams3-5-7-8-10-amste-b91b0a47">Digital Realty AMS3/5/7/8/10 - Amsterdam</a></td>
+              <td>Digital Realty</td>
+              <td class="hide-sm">Amsterdam</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-edgeconnex-amsterdam-edcams01-6f6e6ee7">EdgeConneX Amsterdam (EDCAMS01)</a></td>
+              <td>EdgeConneX</td>
+              <td class="hide-sm">Amsterdam</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-equinix-am7-amsterdam-kuiperberweg-fb455340">Equinix AM7 - Amsterdam, Kuiperberweg</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Amsterdam</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-grafix-internet-b-v-alphen-22ef5726">GrafiX Internet B.V. - Alphen</a></td>
+              <td>GrafiX Internet B.V.</td>
+              <td class="hide-sm">Alphen aan den Rijn</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 28</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-iron-mountain-data-center-amsterda-9407b40e">Iron Mountain Data Center - Amsterdam (AMS-1)</a></td>
+              <td>Iron Mountain</td>
+              <td class="hide-sm">Amsterdam</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-kolodc-nl1-cf0e1a6d">KoloDC NL1</a></td>
+              <td>KoloDC</td>
+              <td class="hide-sm">Dronten</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 26</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-ntt-amsterdam-1-data-center-ams-1-83754ab5">NTT Amsterdam 1 Data Center (AMS 1)</a></td>
+              <td>NTT Global Data Centers</td>
+              <td class="hide-sm">Rozenburg</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-northc-aalsmeer-6f458552">NorthC Aalsmeer</a></td>
+              <td>NorthC Datacenters</td>
+              <td class="hide-sm">Aalsmeer</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-northc-oude-meer-cbc1ff04">NorthC Oude Meer</a></td>
+              <td>NorthC Datacenters</td>
+              <td class="hide-sm">Oude Meer</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-penta-infra-amsterdam-ams01-c62b7751">Penta Infra Amsterdam AMS01</a></td>
+              <td>Penta C.V.</td>
+              <td class="hide-sm">Haarlem</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 27</span></td>
+            </tr><tr>
+              <td><a href="/?facility=nl-switch-datacenters-ams2-47939fa0">Switch Datacenters AMS2</a></td>
+              <td>Switch</td>
+              <td class="hide-sm">Woerden</td>
+              <td><span class="pill" style="color:#b91c1c;background:#b91c1c18">CRI 28</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

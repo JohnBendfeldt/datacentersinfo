@@ -13,6 +13,7 @@ from typing import Any
 from .config import (
     CRI_WEIGHTS,
     PROCESSED_DIR,
+    SEED_DIR,
     SITE_DOMAIN,
     STATE_CENTROIDS,
     US_STATES,
@@ -21,6 +22,7 @@ from .config import (
 from .countries import get_country_info
 from .db import utc_now_iso
 from .scoring import classify_cri_tier
+from .seo_pages import generate_seo_pages
 
 logger = logging.getLogger(__name__)
 
@@ -369,6 +371,11 @@ def export_artifacts(conn: sqlite3.Connection, copy_to_web: bool = True) -> dict
     }
     _write_json(PROCESSED_DIR / "metadata.json", metadata)
 
+    # 8. Export physical impact overlays (water stress basins & grid bottlenecks)
+    impact_seed = SEED_DIR / "physical_impact_layers.json"
+    if impact_seed.exists():
+        shutil.copy2(impact_seed, PROCESSED_DIR / "impact_layers.geojson")
+
     if copy_to_web:
         WEB_PUBLIC_DATA_DIR.mkdir(parents=True, exist_ok=True)
         for fname in (
@@ -380,9 +387,20 @@ def export_artifacts(conn: sqlite3.Connection, copy_to_web: bool = True) -> dict
             "states_summary.json",
             "countries_summary.json",
             "metadata.json",
+            "impact_layers.geojson",
         ):
-            shutil.copy2(PROCESSED_DIR / fname, WEB_PUBLIC_DATA_DIR / fname)
+            src_f = PROCESSED_DIR / fname
+            if src_f.exists():
+                shutil.copy2(src_f, WEB_PUBLIC_DATA_DIR / fname)
         logger.info("Synced exported global artifacts into %s", WEB_PUBLIC_DATA_DIR)
+
+        generate_seo_pages(
+            web_public_dir=WEB_PUBLIC_DATA_DIR.parent,
+            countries_summary=countries_summary,
+            states_summary=states_summary,
+            fac_features=fac_features,
+            metadata=metadata,
+        )
 
     logger.info(
         "Global export complete: %d facilities across %d countries, %d civic actions, %d sentiment items, %d polls",

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in Singapore — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 31 data centers in Singapore with Community Reception Index (50.3/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/singapore/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Singapore — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 31 data centers in Singapore with Community Reception Index (50.3/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/singapore/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in Singapore — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 31 data centers in Singapore with Community Reception Index (50.3/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Singapore", "description": "Interactive map of 31 data centers in Singapore with Community Reception Index (50.3/100, Mixed / Contested), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/singapore/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / Singapore</div>
+        <h1>Data Centers in Singapore</h1>
+        <p class="lead">
+          Explore <strong>31</strong> tracked data centers in Singapore (Asia-Pacific),
+          with an average Community Reception Index (CRI) of <strong style="color:#8e7f6d">50.3/100 (Mixed / Contested)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=SG">View Singapore on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=SG&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">31</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#8e7f6d">50.3</div><div class="metric-lbl">Avg CRI (Mixed / Contested)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">0</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">0</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">Lifted its 2019–2022 moratorium via the Green Data Centre Roadmap: strictly rations ~300 MW of new capacity to ultra-efficient (PUE ≤ 1.3), low-carbon operators.</p>
+          <ul class="clean"><li>Green Data Centre Roadmap (300 MW capped expansion)</li><li>Strict PUE ≤ 1.3 &amp; green energy certification</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in Singapore</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=sg-global-switch-singapore-dd35795b">Global Switch Singapore</a></td>
+              <td>Switch</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-1-net-east-7f945a2a">1-Net East</a></td>
+              <td>1-Net Singapore Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-1-net-north-3e42b9f0">1-Net North</a></td>
+              <td>1-Net Singapore Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 51</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-1asia-singapore-ab5a46ec">1ASIA-Singapore</a></td>
+              <td>Data Center</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-airtrunk-sgp1-0571ec8c">AirTrunk SGP1</a></td>
+              <td>AirTrunk</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-ascenix-pte-ltd-abb0fe50">Ascenix Pte Ltd</a></td>
+              <td>Ascenix Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-bdx-sin1-singapore-dbda67cd">BDx SIN1 - Singapore</a></td>
+              <td>BDx DC Services Limited</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-dodid-data-centre-6d61d492">DODID Data Centre</a></td>
+              <td>DODID Data Solutions Centre</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-digital-realty-singapore-sin10-203b11e4">Digital Realty Singapore SIN10</a></td>
+              <td>Digital Realty</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-digital-realty-singapore-sin11-7ba09d92">Digital Realty Singapore SIN11</a></td>
+              <td>Digital Realty</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-epsilontel-techlink-4587da86">Epsilontel - Techlink</a></td>
+              <td>Epsilon</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-equinix-sg1-singapore-c4c12c46">Equinix SG1 - Singapore</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-equinix-sg2-singapore-70a4224f">Equinix SG2 - Singapore</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-equinix-sg4-singapore-bb071dd3">Equinix SG4 - Singapore</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-iron-mountain-data-center-singapor-d7ae5dff">Iron Mountain Data Center - Singapore (SIN-1)</a></td>
+              <td>Iron Mountain</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-keppel-data-centres-keppel-dc-sing-f9836240">Keppel Data Centres | Keppel DC Singapore 1</a></td>
+              <td>Keppel Data Centres Holding Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-keppel-data-centres-keppel-dc-sing-105d6e2a">Keppel Data Centres | Keppel DC Singapore 4</a></td>
+              <td>Keppel Data Centres Holding Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-keppel-data-centres-keppel-dc-sing-d7f09e06">Keppel Data Centres | Keppel DC Singapore 5</a></td>
+              <td>Keppel Data Centres Holding Pte Ltd</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-m1-miworld-623aba63">M1 MiWorld</a></td>
+              <td>M1 Limited</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr><tr>
+              <td><a href="/?facility=sg-neutradc-sng-3-51ea5925">NeutraDC SNG-3</a></td>
+              <td>NEUTRADC Singapore</td>
+              <td class="hide-sm">Singapore</td>
+              <td><span class="pill" style="color:#8e7f6d;background:#8e7f6d18">CRI 50</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

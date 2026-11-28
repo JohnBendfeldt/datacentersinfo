@@ -12,6 +12,7 @@ import type {
   FacilityFeature,
   FacilityGeoJSON,
   FacilityWithDistance,
+  ImpactLayersGeoJSON,
   MapMode,
   UserLocation,
 } from '../types';
@@ -26,9 +27,12 @@ import {
 interface MapCanvasProps {
   facilities: FacilityGeoJSON;
   actions: ActionGeoJSON | null;
+  impactLayers: ImpactLayersGeoJSON | null;
   mapMode: MapMode;
   basemap: BasemapTheme;
   showActions: boolean;
+  showWaterStress: boolean;
+  showGridCorridors: boolean;
   userLocation: UserLocation | null;
   nearestList: FacilityWithDistance[];
   selectedFacility: FacilityFeature | null;
@@ -79,9 +83,12 @@ function escapeHtml(str: string): string {
 export function MapCanvas({
   facilities,
   actions,
+  impactLayers,
   mapMode,
   basemap,
   showActions,
+  showWaterStress,
+  showGridCorridors,
   userLocation,
   nearestList,
   selectedFacility,
@@ -101,9 +108,12 @@ export function MapCanvas({
   const latestRef = useRef({
     facilities,
     actions,
+    impactLayers,
     mapMode,
     basemap,
     showActions,
+    showWaterStress,
+    showGridCorridors,
     userLocation,
     nearestList,
     selectedFacility,
@@ -114,9 +124,12 @@ export function MapCanvas({
     latestRef.current = {
       facilities,
       actions,
+      impactLayers,
       mapMode,
       basemap,
       showActions,
+      showWaterStress,
+      showGridCorridors,
       userLocation,
       nearestList,
       selectedFacility,
@@ -140,6 +153,73 @@ export function MapCanvas({
     const isDark = state.basemap === 'dark';
     const strokeClr = isDark ? '#0D1218' : '#FFFFFF';
     const ringClr = isDark ? 'rgba(241, 244, 248, 0.32)' : 'rgba(20, 24, 31, 0.28)';
+
+    // 0. Physical impact context overlays (Water Stress Basins & Grid Corridors)
+    if (!map.getSource('impact-layers')) {
+      map.addSource('impact-layers', {
+        type: 'geojson',
+        data: (state.impactLayers || EMPTY_FC) as unknown as FeatureCollection,
+      });
+    }
+
+    if (!map.getLayer('impact-water-fill')) {
+      map.addLayer({
+        id: 'impact-water-fill',
+        type: 'fill',
+        source: 'impact-layers',
+        filter: ['==', ['get', 'layer'], 'water_stress'],
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'severity'],
+            'extremely_high', '#0284C7',
+            'high', '#0EA5E9',
+            '#38BDF8',
+          ],
+          'fill-opacity': isDark ? 0.22 : 0.16,
+        },
+      });
+    }
+    if (!map.getLayer('impact-water-outline')) {
+      map.addLayer({
+        id: 'impact-water-outline',
+        type: 'line',
+        source: 'impact-layers',
+        filter: ['==', ['get', 'layer'], 'water_stress'],
+        paint: {
+          'line-color': isDark ? '#38BDF8' : '#0369A1',
+          'line-width': 1.4,
+          'line-opacity': 0.72,
+        },
+      });
+    }
+
+    if (!map.getLayer('impact-grid-fill')) {
+      map.addLayer({
+        id: 'impact-grid-fill',
+        type: 'fill',
+        source: 'impact-layers',
+        filter: ['==', ['get', 'layer'], 'grid_corridor'],
+        paint: {
+          'fill-color': '#D97706',
+          'fill-opacity': isDark ? 0.16 : 0.11,
+        },
+      });
+    }
+    if (!map.getLayer('impact-grid-outline')) {
+      map.addLayer({
+        id: 'impact-grid-outline',
+        type: 'line',
+        source: 'impact-layers',
+        filter: ['==', ['get', 'layer'], 'grid_corridor'],
+        paint: {
+          'line-color': isDark ? '#F59E0B' : '#B45309',
+          'line-width': 1.8,
+          'line-dasharray': [4, 2.5],
+          'line-opacity': 0.85,
+        },
+      });
+    }
 
     // 1. Clustered facility source (for Markers mode)
     if (!map.getSource('facilities-clustered')) {
@@ -400,11 +480,23 @@ export function MapCanvas({
       });
     }
 
-    syncLayerVisibility(map, state.mapMode, state.showActions);
+    syncLayerVisibility(
+      map,
+      state.mapMode,
+      state.showActions,
+      state.showWaterStress,
+      state.showGridCorridors,
+    );
     syncUserOverlays(map, state.userLocation, state.nearestList);
   };
 
-  const syncLayerVisibility = (map: MLMap, mode: MapMode, actionsVisible: boolean) => {
+  const syncLayerVisibility = (
+    map: MLMap,
+    mode: MapMode,
+    actionsVisible: boolean,
+    waterVisible: boolean,
+    gridVisible: boolean,
+  ) => {
     const setVis = (id: string, visible: boolean) => {
       if (map.getLayer(id)) {
         map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
@@ -421,6 +513,10 @@ export function MapCanvas({
     setVis('heat-click-points', !isMarkers);
 
     setVis('civic-actions-layer', actionsVisible);
+    setVis('impact-water-fill', waterVisible);
+    setVis('impact-water-outline', waterVisible);
+    setVis('impact-grid-fill', gridVisible);
+    setVis('impact-grid-outline', gridVisible);
   };
 
   const syncUserOverlays = (
@@ -590,6 +686,38 @@ export function MapCanvas({
     });
     map.on('mouseleave', 'civic-actions-layer', handlePointLeave);
 
+    // Hover tooltips on Water Stress Basins & Grid Bottleneck Corridors
+    const handleImpactHover = (e: MapLayerMouseEvent) => {
+      const feat = e.features?.[0];
+      if (!feat) return;
+      // Don't overwrite tooltip if user is hovering directly over a facility point
+      const topPts = map.queryRenderedFeatures(e.point, {
+        layers: ['facility-points', 'facility-clusters', 'civic-actions-layer'].filter((id) =>
+          Boolean(map.getLayer(id)),
+        ),
+      });
+      if (topPts.length > 0) return;
+
+      const p = feat.properties || {};
+      const isWater = p.layer === 'water_stress';
+      const accent = isWater ? '#0284C7' : '#B45309';
+      const badge = isWater ? 'Water Stress Basin (WRI Aqueduct)' : `Grid Bottleneck · ${String(p.operator || 'ISO/Grid')}`;
+      popup
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${accent};margin-bottom:2px;">${escapeHtml(badge)}</div>
+           <div style="font-weight:700;font-size:12.5px;margin-bottom:3px;">${escapeHtml(String(p.name || ''))}</div>
+           <div style="font-family:var(--font-mono);font-size:11px;font-weight:600;color:${accent};margin-bottom:4px;">${escapeHtml(String(p.severity_label || ''))}</div>
+           <div style="font-size:11.5px;opacity:0.82;line-height:1.4;">${escapeHtml(String(p.detail || ''))}</div>`,
+        )
+        .addTo(map);
+    };
+
+    map.on('mousemove', 'impact-water-fill', handleImpactHover);
+    map.on('mouseleave', 'impact-water-fill', handlePointLeave);
+    map.on('mousemove', 'impact-grid-fill', handleImpactHover);
+    map.on('mouseleave', 'impact-grid-fill', handlePointLeave);
+
     mapRef.current = map;
 
     return () => {
@@ -631,12 +759,20 @@ export function MapCanvas({
     );
   }, [actions]);
 
-  // Update layer visibility when mapMode or showActions changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current || !impactLayers) return;
+    (map.getSource('impact-layers') as GeoJSONSource | undefined)?.setData(
+      impactLayers as unknown as FeatureCollection,
+    );
+  }, [impactLayers]);
+
+  // Update layer visibility when mapMode or overlay toggles change
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
-    syncLayerVisibility(map, mapMode, showActions);
-  }, [mapMode, showActions]);
+    syncLayerVisibility(map, mapMode, showActions, showWaterStress, showGridCorridors);
+  }, [mapMode, showActions, showWaterStress, showGridCorridors]);
 
   // Update user origin rings & connectors
   useEffect(() => {

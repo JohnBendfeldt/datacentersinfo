@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in Austria — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 52 data centers in Austria with Community Reception Index (57.8/100, Leaning Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/austria/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Austria — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 52 data centers in Austria with Community Reception Index (57.8/100, Leaning Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/austria/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in Austria — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 52 data centers in Austria with Community Reception Index (57.8/100, Leaning Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Austria", "description": "Interactive map of 52 data centers in Austria with Community Reception Index (57.8/100, Leaning Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/austria/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / Austria</div>
+        <h1>Data Centers in Austria</h1>
+        <p class="lead">
+          Explore <strong>52</strong> tracked data centers in Austria (Europe),
+          with an average Community Reception Index (CRI) of <strong style="color:#238275">57.8/100 (Leaning Welcoming)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=AT">View Austria on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=AT&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">52</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#238275">57.8</div><div class="metric-lbl">Avg CRI (Leaning Welcoming)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">0</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">52</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">Vienna serves as a Central/Eastern European gateway with strong hydropower supply and EU sustainability reporting requirements.</p>
+          <ul class="clean"><li>EU EED reporting &amp; waste-heat planning</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in Austria</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=at-arelion-wien-s-d-bc3e11cb">Arelion Wien Süd</a></td>
+              <td>Arelion</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-datasix-vienna-vie1-43438b0e">DATASIX Vienna (VIE1)</a></td>
+              <td>DATASIX Rechenzentrumsbetriebs GmbH</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-datencenter-1-hall-in-tirol-ad6290f7">Datencenter 1 - Hall in Tirol</a></td>
+              <td>HALLAG Kommunal GmbH</td>
+              <td class="hide-sm">Hall in Tirol</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-digital-realty-vie1-2-vienna-928000cb">Digital Realty VIE1/2 - Vienna</a></td>
+              <td>Digital Realty</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-itandtel-perg-7e83a7c1">ITandTEL Perg</a></td>
+              <td>eww ag</td>
+              <td class="hide-sm">Perg</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-itandtel-techcenter-linz-9a74fcff">ITandTEL TechCenter Linz</a></td>
+              <td>eww ag</td>
+              <td class="hide-sm">Linz</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-itandtel-voesendorf-vienna-2c8bdd5a">ITandTEL Voesendorf/Vienna</a></td>
+              <td>eww ag</td>
+              <td class="hide-sm">Voesendorf</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-kelag-klagenfurt-e3e6487c">Kelag Klagenfurt</a></td>
+              <td>oja.at GmbH</td>
+              <td class="hide-sm">Klagenfurt</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-ntt-vienna1-data-center-vie1-bd9c5497">NTT Vienna1 Data Center (VIE1)</a></td>
+              <td>NTT Global Data Centers</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-odc21-ibm-colocation-site-5896b8d1">ODC21 (IBM colocation site)</a></td>
+              <td>ODC21 (IBM colocation site)</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-raiffeisen-diana-haus-rdh-10ec3983">Raiffeisen Diana Haus (RDH)</a></td>
+              <td>Raiffeisen Informatik GmbH &amp; Co KG</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-stadtwerke-klagenfurt-a9eab716">Stadtwerke Klagenfurt</a></td>
+              <td>Stadtwerke Klagenfurt AG</td>
+              <td class="hide-sm">Klagenfurt am Wörthersee</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-techno-z-7562ac88">Techno-Z</a></td>
+              <td>Techno-Z Verbund GmbH</td>
+              <td class="hide-sm">Salzburg</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-vienna-university-computer-center--f3b189d0">Vienna University Computer Center (Wien)</a></td>
+              <td>University of Vienna</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-vienna-hainburgerstrasse-hs33-54c3f6da">Vienna-Hainburgerstrasse (HS33)</a></td>
+              <td>xpirio Telekommunikation &amp; Service GmbH</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-xinon-graz-732a5592">XINON Graz</a></td>
+              <td>XINON</td>
+              <td class="hide-sm">Graz</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-bb-telekom-service-datacenter-0b1a36e8">ÖBB Telekom Service Datacenter</a></td>
+              <td>OeBB Infrastruktur AG</td>
+              <td class="hide-sm">Vienna</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-alpsix-lakesidepark-klagenfurt-bcb13baf">ALPSiX Lakesidepark Klagenfurt</a></td>
+              <td>BIK Breitbandinitiative Kärnten GmbH</td>
+              <td class="hide-sm">Klagenfurt</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-alpsix-technologiepark-villach-e6ecaebb">ALPSiX Technologiepark Villach</a></td>
+              <td>BIK Breitbandinitiative Kärnten GmbH</td>
+              <td class="hide-sm">Villach</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr><tr>
+              <td><a href="/?facility=at-anexia-klagenfurt-0d31e6aa">ANEXIA Klagenfurt</a></td>
+              <td>ANEXIA Internetdienstleistungs GmbH</td>
+              <td class="hide-sm">Klagenfurt</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 58</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

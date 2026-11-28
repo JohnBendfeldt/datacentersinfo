@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "datacentersinfo-bot"
           git config user.email "bot@datacentersinfo.com"
-          git add data/processed web/public/data
+          git add data/processed web/public/data web/public/regions web/public/sitemap.xml web/public/robots.txt
           if git diff --cached --quiet; then
             echo "No dataset changes to commit."
           else

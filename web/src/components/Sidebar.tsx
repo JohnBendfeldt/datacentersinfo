@@ -7,6 +7,7 @@ import {
   LocateFixed,
   MapPin,
   MessageSquare,
+  MessageSquarePlus,
   Search,
   SlidersHorizontal,
   X,
@@ -33,6 +34,7 @@ interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
   onOpenMethodology: () => void;
+  onOpenSubmitSignal: () => void;
   addressText: string;
   onChangeAddressText: (val: string) => void;
   userLocation: UserLocation | null;
@@ -66,6 +68,7 @@ export function Sidebar({
   collapsed,
   onToggleCollapse,
   onOpenMethodology,
+  onOpenSubmitSignal,
   addressText,
   onChangeAddressText,
   userLocation,
@@ -186,36 +189,46 @@ export function Sidebar({
 
       <aside className={`sidebar-rail ${collapsed ? 'collapsed' : ''}`} aria-label="Global data center explorer">
         <header className="brand-header">
-          <div className="brand-title-group">
+          <div className="brand-header-top">
             <h1>DataCentersInfo</h1>
-            <span className="brand-domain">
-              {metadata
-                ? `datacentersinfo.com · ${metadata.counts.facilities.toLocaleString()} Sites · ${metadata.counts.countries_covered} Countries`
-                : 'datacentersinfo.com · Global Atlas'}
-            </span>
+            <div className="brand-actions">
+              <button
+                id="btn-open-submit-signal"
+                type="button"
+                className="icon-btn"
+                onClick={onOpenSubmitSignal}
+                title="Submit a missing site, hearing, or complaint"
+                aria-label="Submit a community signal"
+              >
+                <MessageSquarePlus size={15} />
+              </button>
+              <button
+                id="btn-open-methodology"
+                type="button"
+                className="icon-btn"
+                onClick={onOpenMethodology}
+                title="CRI Methodology & Data Sources"
+                aria-label="CRI Methodology and Data Sources"
+              >
+                <Info size={15} />
+              </button>
+              <button
+                id="btn-collapse-sidebar"
+                type="button"
+                className="icon-btn"
+                onClick={onToggleCollapse}
+                title="Hide sidebar"
+                aria-label="Hide sidebar"
+              >
+                <ChevronLeft size={16} />
+              </button>
+            </div>
           </div>
-          <div className="brand-actions">
-            <button
-              id="btn-open-methodology"
-              type="button"
-              className="icon-btn"
-              onClick={onOpenMethodology}
-              title="CRI Methodology & Data Sources"
-              aria-label="CRI Methodology and Data Sources"
-            >
-              <Info size={16} />
-            </button>
-            <button
-              id="btn-collapse-sidebar"
-              type="button"
-              className="icon-btn"
-              onClick={onToggleCollapse}
-              title="Hide sidebar"
-              aria-label="Hide sidebar"
-            >
-              <ChevronLeft size={16} />
-            </button>
-          </div>
+          <span className="brand-domain">
+            {metadata
+              ? `datacentersinfo.com · ${metadata.counts.facilities.toLocaleString()} Sites · ${metadata.counts.countries_covered} Countries`
+              : 'datacentersinfo.com · Global Atlas'}
+          </span>
         </header>
 
         {/* Global Address-to-Nearest Distance Search */}
@@ -770,6 +783,13 @@ export function Sidebar({
                       </button>
                     );
                   })}
+            </div>
+            <div className="directory-link-row">
+              <span style={{ color: 'var(--ink-muted)' }}>Browse indexable regional reports</span>
+              <a href="/regions/" className="evidence-link">
+                <span>Regional Directory</span>
+                <ExternalLink size={11} />
+              </a>
             </div>
           </>
         )}

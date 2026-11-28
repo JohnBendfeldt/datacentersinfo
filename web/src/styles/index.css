@@ -216,14 +216,20 @@ a {
 
 .brand-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 16px 16px 12px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 15px 16px 12px;
   border-bottom: 1px solid var(--hairline);
 }
 
-.brand-title-group h1 {
+.brand-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-header-top h1 {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 26px;
@@ -233,20 +239,22 @@ a {
 }
 
 .brand-domain {
-  display: inline-block;
-  margin-top: 2px;
+  display: block;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--ink-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
@@ -914,6 +922,175 @@ a {
 .regions-subtoggle-btn.active {
   background: var(--accent-action);
   color: var(--accent-action-ink);
+}
+
+/* Layers Dropdown Popover */
+.layers-wrap {
+  position: relative;
+}
+
+.layers-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-action);
+  color: var(--accent-action-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.layers-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  width: 286px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-lg);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layers-popover-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  padding: 2px 4px 4px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.layer-toggle-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.layer-toggle-row:hover {
+  border-color: var(--hairline-strong);
+  background: var(--bg-hover);
+}
+
+.layer-toggle-row.active {
+  border-color: var(--ink-primary);
+  background: var(--bg-surface-solid);
+}
+
+.layer-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.layer-toggle-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.layer-toggle-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+/* Submit Community Signal Form */
+.signal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.signal-textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+
+.signal-textarea:focus {
+  border-color: var(--hairline-strong);
+  background: var(--bg-surface-solid);
+}
+
+.signal-success {
+  padding: 9px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--wel-soft-bg);
+  color: var(--wel-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.signal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.directory-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+}
+
+@media (max-width: 600px) {
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Bottom-Right Legend */

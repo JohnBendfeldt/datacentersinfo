@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FacilityDrawer } from './components/FacilityDrawer';
 import { MapCanvas } from './components/MapCanvas';
 import { MapControls } from './components/MapControls';
 import { MethodologyModal } from './components/MethodologyModal';
 import { Sidebar } from './components/Sidebar';
+import { SubmitSignalModal } from './components/SubmitSignalModal';
 import type {
   ActionGeoJSON,
   AtlasMetadata,
@@ -13,6 +14,7 @@ import type {
   FacilityFeature,
   FacilityGeoJSON,
   FilterState,
+  ImpactLayersGeoJSON,
   MapMode,
   PollsPayload,
   SentimentPayload,
@@ -27,8 +29,84 @@ import {
 
 const LARGE_COUNTRIES = new Set(['US', 'CA', 'BR', 'AU', 'CN', 'RU', 'IN', 'AR', 'KZ']);
 const COMPACT_COUNTRIES = new Set(['SG', 'HK', 'LU', 'AE', 'IE', 'NL', 'BE', 'CH', 'IL', 'QA', 'TW', 'DK', 'AT']);
+const VALID_MAP_MODES = new Set<MapMode>([
+  'markers',
+  'heatmap_diverging',
+  'heatmap_resistance',
+  'heatmap_welcoming',
+  'heatmap_density',
+]);
+
+function readInitialUrlParams() {
+  if (typeof window === 'undefined') {
+    return {
+      mode: 'markers' as MapMode,
+      country: '',
+      state: '',
+      status: '',
+      tier: '',
+      query: '',
+      radiusMiles: 50,
+      showActions: false,
+      showWaterStress: false,
+      showGridCorridors: false,
+      facilityId: null as string | null,
+      userLocation: null as UserLocation | null,
+    };
+  }
+  const sp = new URLSearchParams(window.location.search);
+  const rawMode = sp.get('mode') as MapMode | null;
+  const mode: MapMode = rawMode && VALID_MAP_MODES.has(rawMode) ? rawMode : 'markers';
+  const country = (sp.get('country') || '').trim().toUpperCase().slice(0, 2);
+  const state = (sp.get('state') || '').trim().toUpperCase().slice(0, 2);
+  const status = (sp.get('status') || '').trim();
+  const tier = (sp.get('tier') || '').trim();
+  const query = (sp.get('q') || '').trim();
+  const rVal = Number(sp.get('r'));
+  const radiusMiles = Number.isFinite(rVal) && rVal >= 0 ? rVal : 50;
+
+  const overlays = new Set((sp.get('overlays') || '').split(',').map((s) => s.trim().toLowerCase()));
+  const latStr = sp.get('lat');
+  const lngStr = sp.get('lng');
+  let userLocation: UserLocation | null = null;
+  if (latStr !== null && lngStr !== null) {
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      userLocation = {
+        lat,
+        lng,
+        label: (sp.get('label') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`).slice(0, 120),
+      };
+    }
+  }
+
+  return {
+    mode,
+    country,
+    state: country === 'US' || !country ? state : '',
+    status,
+    tier,
+    query,
+    radiusMiles,
+    showActions: overlays.has('actions'),
+    showWaterStress: overlays.has('water'),
+    showGridCorridors: overlays.has('grid'),
+    facilityId: sp.get('facility') || null,
+    userLocation,
+  };
+}
 
 export default function App() {
+  const initialParams = useMemo(() => readInitialUrlParams(), []);
+  const pendingDeepLinkRef = useRef({
+    facilityId: initialParams.facilityId,
+    country: initialParams.country,
+    state: initialParams.state,
+    userLocation: initialParams.userLocation,
+    applied: false,
+  });
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -37,6 +115,7 @@ export default function App() {
     features: [],
   });
   const [actionsGeo, setActionsGeo] = useState<ActionGeoJSON | null>(null);
+  const [impactLayersGeo, setImpactLayersGeo] = useState<ImpactLayersGeoJSON | null>(null);
   const [actionsIndex, setActionsIndex] = useState<Record<string, CivicActionDetail>>({});
   const [pollsData, setPollsData] = useState<PollsPayload>({ list: [], by_id: {} });
   const [sentimentData, setSentimentData] = useState<SentimentPayload>({ items: [], by_id: {} });
@@ -44,14 +123,20 @@ export default function App() {
   const [statesSummary, setStatesSummary] = useState<StateSummary[]>([]);
   const [metadata, setMetadata] = useState<AtlasMetadata | null>(null);
 
-  const [mapMode, setMapMode] = useState<MapMode>('markers');
+  const [mapMode, setMapMode] = useState<MapMode>(initialParams.mode);
   const [basemap, setBasemap] = useState<BasemapTheme>('light');
-  const [showActions, setShowActions] = useState(false);
+  const [showActions, setShowActions] = useState(initialParams.showActions);
+  const [showWaterStress, setShowWaterStress] = useState(initialParams.showWaterStress);
+  const [showGridCorridors, setShowGridCorridors] = useState(initialParams.showGridCorridors);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showMethodology, setShowMethodology] = useState(false);
+  const [submitModalTarget, setSubmitModalTarget] = useState<{
+    open: boolean;
+    facility: FacilityFeature | null;
+  }>({ open: false, facility: null });
 
-  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
-  const [addressText, setAddressText] = useState('');
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(initialParams.userLocation);
+  const [addressText, setAddressText] = useState(initialParams.userLocation?.label || '');
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeError, setGeocodeError] = useState<string | null>(null);
   const [distanceUnit, setDistanceUnit] = useState<'mi' | 'km'>('mi');
@@ -69,12 +154,12 @@ export default function App() {
   } | null>(null);
 
   const [filters, setFilters] = useState<FilterState>({
-    query: '',
-    country: '',
-    state: '',
-    status: '',
-    tier: '',
-    radiusMiles: 50,
+    query: initialParams.query,
+    country: initialParams.state && !initialParams.country ? 'US' : initialParams.country,
+    state: initialParams.state,
+    status: initialParams.status,
+    tier: initialParams.tier,
+    radiusMiles: initialParams.radiusMiles,
   });
 
   // Sync UI theme attribute with basemap theme
@@ -85,13 +170,17 @@ export default function App() {
     );
   }, [basemap]);
 
+  const flyTo = useCallback((lng: number, lat: number, zoom: number) => {
+    setFlyTarget((prev) => ({ lng, lat, zoom, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
   // Load centralized exported global data artifacts
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
       try {
         const base = import.meta.env.BASE_URL || '/';
-        const [facRes, actRes, actIdxRes, pollRes, sentRes, ctryRes, stRes, metaRes] =
+        const [facRes, actRes, actIdxRes, pollRes, sentRes, ctryRes, stRes, metaRes, impRes] =
           await Promise.all([
             fetch(`${base}data/facilities.geojson`),
             fetch(`${base}data/actions.geojson`),
@@ -101,10 +190,11 @@ export default function App() {
             fetch(`${base}data/countries_summary.json`),
             fetch(`${base}data/states_summary.json`),
             fetch(`${base}data/metadata.json`),
+            fetch(`${base}data/impact_layers.geojson`),
           ]);
         if (!facRes.ok) throw new Error(`Failed to load facilities.geojson (${facRes.status})`);
 
-        const [facJson, actJson, actIdxJson, pollJson, sentJson, ctryJson, stJson, metaJson] =
+        const [facJson, actJson, actIdxJson, pollJson, sentJson, ctryJson, stJson, metaJson, impJson] =
           await Promise.all([
             facRes.json(),
             actRes.json(),
@@ -114,6 +204,7 @@ export default function App() {
             ctryRes.json(),
             stRes.json(),
             metaRes.json(),
+            impRes.ok ? impRes.json() : Promise.resolve(null),
           ]);
 
         if (cancelled) return;
@@ -125,7 +216,47 @@ export default function App() {
         setCountriesSummary(ctryJson);
         setStatesSummary(stJson);
         setMetadata(metaJson);
+        if (impJson) setImpactLayersGeo(impJson);
         setLoading(false);
+
+        // Apply initial URL deep link (facility, state, country, or shared coordinates)
+        const dl = pendingDeepLinkRef.current;
+        if (!dl.applied) {
+          dl.applied = true;
+          if (dl.facilityId) {
+            const match = (facJson.features as FacilityFeature[]).find(
+              (f) => f.properties.id === dl.facilityId,
+            );
+            if (match) {
+              setSelectedFacility(match);
+              const [lng, lat] = match.geometry.coordinates;
+              setFlyTarget({ lng, lat, zoom: 11.2, seq: 1 });
+              return;
+            }
+          }
+          if (dl.userLocation) {
+            setFlyTarget({ lng: dl.userLocation.lng, lat: dl.userLocation.lat, zoom: 9.2, seq: 1 });
+            return;
+          }
+          if (dl.state) {
+            const stHit = (stJson as StateSummary[]).find((s) => s.state === dl.state);
+            if (stHit) {
+              setFlyTarget({ lng: stHit.lng, lat: stHit.lat, zoom: 6.4, seq: 1 });
+              return;
+            }
+          }
+          if (dl.country) {
+            const cHit = (ctryJson as CountrySummary[]).find((c) => c.country === dl.country);
+            if (cHit) {
+              const zoom = LARGE_COUNTRIES.has(cHit.country)
+                ? 3.7
+                : COMPACT_COUNTRIES.has(cHit.country)
+                  ? 6.6
+                  : 5.2;
+              setFlyTarget({ lng: cHit.lng, lat: cHit.lat, zoom, seq: 1 });
+            }
+          }
+        }
       } catch (err) {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : 'Unable to load centralized dataset');
@@ -139,9 +270,78 @@ export default function App() {
     };
   }, []);
 
-  const flyTo = useCallback((lng: number, lat: number, zoom: number) => {
-    setFlyTarget((prev) => ({ lng, lat, zoom, seq: (prev?.seq ?? 0) + 1 }));
+  // Build shareable URL query string from current app state
+  const buildShareUrl = useCallback(
+    (overrideFacilityId?: string) => {
+      const sp = new URLSearchParams();
+      const fid = overrideFacilityId ?? selectedFacility?.properties.id;
+      if (fid) sp.set('facility', fid);
+      if (!overrideFacilityId) {
+        if (mapMode !== 'markers') sp.set('mode', mapMode);
+        if (filters.country) sp.set('country', filters.country);
+        if (filters.state) sp.set('state', filters.state);
+        if (filters.status) sp.set('status', filters.status);
+        if (filters.tier) sp.set('tier', filters.tier);
+        if (filters.query.trim()) sp.set('q', filters.query.trim());
+        const ov: string[] = [];
+        if (showActions) ov.push('actions');
+        if (showWaterStress) ov.push('water');
+        if (showGridCorridors) ov.push('grid');
+        if (ov.length > 0) sp.set('overlays', ov.join(','));
+        if (userLocation) {
+          sp.set('lat', userLocation.lat.toFixed(4));
+          sp.set('lng', userLocation.lng.toFixed(4));
+          sp.set('label', userLocation.label);
+          if (filters.radiusMiles !== 50) sp.set('r', String(filters.radiusMiles));
+        }
+      }
+      const qs = sp.toString();
+      return `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    },
+    [
+      selectedFacility,
+      mapMode,
+      filters.country,
+      filters.state,
+      filters.status,
+      filters.tier,
+      filters.query,
+      filters.radiusMiles,
+      showActions,
+      showWaterStress,
+      showGridCorridors,
+      userLocation,
+    ],
+  );
+
+  // Sync shareable URL state cleanly with browser address bar after load
+  useEffect(() => {
+    if (loading) return;
+    const nextUrl = buildShareUrl();
+    const currentUrl = window.location.href;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [loading, buildShareUrl]);
+
+  const copyUrlToClipboard = useCallback(async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
+
+  const handleCopyShareLink = useCallback(
+    () => copyUrlToClipboard(buildShareUrl()),
+    [buildShareUrl, copyUrlToClipboard],
+  );
+
+  const handleCopyFacilityLink = useCallback(
+    (facilityId: string) => copyUrlToClipboard(buildShareUrl(facilityId)),
+    [buildShareUrl, copyUrlToClipboard],
+  );
 
   const triggerZoom = useCallback((dir: 'in' | 'out') => {
     setZoomCommand((prev) => ({ dir, seq: (prev?.seq ?? 0) + 1 }));
@@ -359,9 +559,12 @@ export default function App() {
       <MapCanvas
         facilities={mapGeoJSON}
         actions={actionsGeo}
+        impactLayers={impactLayersGeo}
         mapMode={mapMode}
         basemap={basemap}
         showActions={showActions}
+        showWaterStress={showWaterStress}
+        showGridCorridors={showGridCorridors}
         userLocation={userLocation}
         nearestList={nearestList}
         selectedFacility={selectedFacility}
@@ -375,6 +578,7 @@ export default function App() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         onOpenMethodology={() => setShowMethodology(true)}
+        onOpenSubmitSignal={() => setSubmitModalTarget({ open: true, facility: null })}
         addressText={addressText}
         onChangeAddressText={setAddressText}
         userLocation={userLocation}
@@ -409,6 +613,10 @@ export default function App() {
         onChangeMapMode={setMapMode}
         showActions={showActions}
         onToggleActions={() => setShowActions((v) => !v)}
+        showWaterStress={showWaterStress}
+        onToggleWaterStress={() => setShowWaterStress((v) => !v)}
+        showGridCorridors={showGridCorridors}
+        onToggleGridCorridors={() => setShowGridCorridors((v) => !v)}
         basemap={basemap}
         onChangeBasemap={setBasemap}
         onZoomIn={() => triggerZoom('in')}
@@ -418,10 +626,14 @@ export default function App() {
           setUserLocation(null);
           setAddressText('');
           setGeocodeError(null);
+          setShowActions(false);
+          setShowWaterStress(false);
+          setShowGridCorridors(false);
           setFilters((prev) => ({ ...prev, country: '', state: '', query: '', status: '', tier: '' }));
           flyTo(-46, 20, 1.32);
         }}
         onJumpRegion={handleJumpRegion}
+        onCopyShareLink={handleCopyShareLink}
         visibleCount={stats.count}
         avgCri={stats.avgCri}
         resistantCount={stats.resistant}
@@ -443,6 +655,8 @@ export default function App() {
               : undefined
           }
           countrySummary={countrySummaryByCode[selectedFacility.properties.cc]}
+          onReportSignal={(fac) => setSubmitModalTarget({ open: true, facility: fac })}
+          onCopyFacilityLink={handleCopyFacilityLink}
           onClose={() => setSelectedFacility(null)}
         />
       )}
@@ -451,6 +665,13 @@ export default function App() {
         <MethodologyModal
           metadata={metadata}
           onClose={() => setShowMethodology(false)}
+        />
+      )}
+
+      {submitModalTarget.open && (
+        <SubmitSignalModal
+          facility={submitModalTarget.facility}
+          onClose={() => setSubmitModalTarget({ open: false, facility: null })}
         />
       )}
     </main>

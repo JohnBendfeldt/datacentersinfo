@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Centers in India — Map &amp; Community Reception Index | DataCentersInfo</title>
+  <meta name="description" content="Interactive map of 182 data centers in India with Community Reception Index (73.2/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <link rel="canonical" href="https://datacentersinfo.com/regions/india/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in India — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:description" content="Interactive map of 182 data centers in India with Community Reception Index (73.2/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta property="og:url" content="https://datacentersinfo.com/regions/india/" />
+  <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Data Centers in India — Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:description" content="Interactive map of 182 data centers in India with Community Reception Index (73.2/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in India", "description": "Interactive map of 182 data centers in India with Community Reception Index (73.2/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/india/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <style>
+:root {
+  --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
+  --ink: #14181f; --muted: #5a6372; --hair: rgba(20,24,31,.11);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+a { color: inherit; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 28px; flex-wrap: wrap; }
+.brand { text-decoration: none; font-family: var(--serif); font-size: 28px; line-height: 1; }
+.brand small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-top: 3px; }
+.cta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9px; background: #14181f; color: #fff; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.cta:hover { opacity: .9; }
+.cta-outline { background: var(--card); color: var(--ink); border: 1px solid var(--hair); }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crumb a { text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 400; line-height: 1.08; margin: 0 0 12px; }
+.lead { font-size: 16px; color: var(--muted); max-width: 72ch; margin: 0 0 22px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0 28px; }
+.metric { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+.metric-val { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.metric-lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.card h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0 0 10px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.grid-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.region-card { display: block; text-decoration: none; background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; transition: border-color .15s ease; }
+.region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
+.region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
+.region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td a { text-decoration: none; font-weight: 600; }
+td a:hover { text-decoration: underline; }
+ul.clean { margin: 8px 0 0; padding-left: 18px; color: #374151; }
+ul.clean li { margin-bottom: 6px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta" href="/">Open Interactive Map &rarr;</a>
+      </div>
+    </header>
+    
+        <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / India</div>
+        <h1>Data Centers in India</h1>
+        <p class="lead">
+          Explore <strong>182</strong> tracked data centers in India (Asia-Pacific),
+          with an average Community Reception Index (CRI) of <strong style="color:#0f6b5d">73.2/100 (Strongly Welcoming)</strong>.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="cta" href="/?country=IN">View India on Map &rarr;</a>
+          <a class="cta cta-outline" href="/?country=IN&mode=heatmap_diverging">Open Resistance vs. Welcoming Heat Map</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val">182</div><div class="metric-lbl">Tracked Facilities</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">73.2</div><div class="metric-lbl">Avg CRI (Strongly Welcoming)</div></div>
+          <div class="metric"><div class="metric-val" style="color:#b91c1c">0</div><div class="metric-lbl">Resistant Sites</div></div>
+          <div class="metric"><div class="metric-val" style="color:#0f6b5d">182</div><div class="metric-lbl">Welcoming Sites</div></div>
+        </div>
+        <section class="card">
+          <h2>National Policy &amp; Community Climate</h2>
+          <p style="margin:0 0 8px">One of the world&#x27;s most welcoming markets: granted &#x27;Infrastructure Status&#x27; to data centers, with Maharashtra, Tamil Nadu, Uttar Pradesh &amp; Telangana offering land/power/stamp-duty subsidies.</p>
+          <ul class="clean"><li>National Infrastructure Status for data centers</li><li>State-level power, land &amp; tax subsidies (Mumbai, Chennai, Hyderabad, Noida)</li><li>Digital Personal Data Protection Act localization tailwinds</li></ul>
+        </section>
+        <section class="card">
+          <h2>Notable Data Centers in India</h2>
+          <table>
+            <thead><tr><th>Facility</th><th>Operator</th><th class="hide-sm">Location</th><th>CRI Score</th></tr></thead>
+            <tbody><tr>
+              <td><a href="/?facility=landmark-in-yotta-nm1-mumbai">Yotta NM1 / Navi Mumbai Hyperscale Park</a></td>
+              <td>Yotta Data Services</td>
+              <td class="hide-sm">Navi Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-netmagic-vikhroli-48c9c201">Netmagic Vikhroli</a></td>
+              <td>NTTCINS</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-iron-mountain-data-center-pune-pun-077e7912">Iron Mountain Data Center - Pune (PUN-1)</a></td>
+              <td>Iron Mountain</td>
+              <td class="hide-sm">Pune</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 73</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-airoli-a3edcc71">Airoli</a></td>
+              <td>Sify Corp</td>
+              <td class="hide-sm">Navi</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-andhra-pradesh-state-fibernet-ab9779fc">Andhra Pradesh State Fibernet</a></td>
+              <td>Andhra Pradesh State FiberNet Limited</td>
+              <td class="hide-sm">Visakhapatnam</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 59</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-bby01-2db0a714">BBY01</a></td>
+              <td>Bridge Data Centres</td>
+              <td class="hide-sm">Navi Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-bharti-airtel-mumbai-5c6e6bf6">Bharti Airtel Mumbai</a></td>
+              <td>Bharti Airtel Limited</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-city-online-servces-ltd-visakhapat-393071df">City Online Servces Ltd , Visakhapatnam</a></td>
+              <td>City Online services Limited</td>
+              <td class="hide-sm">Viskhapatnam</td>
+              <td><span class="pill" style="color:#238275;background:#23827518">CRI 59</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-ctrls-mumbai-dc1-d922f765">CtrlS Mumbai DC1</a></td>
+              <td>CtrlS Datacenters Ltd</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-dv-idc-mum01-9fe053e0">DV-IDC-MUM01</a></td>
+              <td>D-VoiS Broadband Pvt. Ltd.</td>
+              <td class="hide-sm">Navi Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-digital-edge-bom1-d2dda60e">Digital Edge BOM1</a></td>
+              <td>Digital Edge DC</td>
+              <td class="hide-sm">Navi Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-esds-airoli-270e8c74">ESDS Airoli</a></td>
+              <td>ESDS Software Solution Ltd.</td>
+              <td class="hide-sm">Airoli</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-esds-mumbai-8e5413ff">ESDS Mumbai</a></td>
+              <td>ESDS Software Solution Ltd.</td>
+              <td class="hide-sm">Navi Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-equinix-mb1-mumbai-gpx-mumbai-1-534bb119">Equinix MB1 - Mumbai (GPX Mumbai 1)</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-equinix-mb4-mumbai-c7618e3f">Equinix MB4 - Mumbai</a></td>
+              <td>Equinix</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-extreme-kalyan-0be1dbba">Extreme Kalyan</a></td>
+              <td>Extreme Infocom Pvt. Ltd.</td>
+              <td class="hide-sm">Kalyan</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-extreme-thane-d4a7c665">Extreme Thane</a></td>
+              <td>Extreme Infocom Pvt. Ltd.</td>
+              <td class="hide-sm">Thane</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-hns-idc01-1c95b74b">HNS - IDC01</a></td>
+              <td>Honesty Net Solutions (I) Pvt Ltd</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-ishan-technologies-thane-b7b163ef">Ishan Technologies Thane</a></td>
+              <td>Ishan Netsol Pvt Ltd</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr><tr>
+              <td><a href="/?facility=in-ishan-technologies-vasai-f4e43c00">Ishan Technologies Vasai</a></td>
+              <td>Ishan Netsol Pvt Ltd</td>
+              <td class="hide-sm">Mumbai</td>
+              <td><span class="pill" style="color:#0f6b5d;background:#0f6b5d18">CRI 75</span></td>
+            </tr></tbody>
+          </table>
+        </section>
+        
+    <footer>
+      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+    </footer>
+  </div>
+</body>
+</html>

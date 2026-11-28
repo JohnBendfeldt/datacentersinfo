@@ -1,0 +1,472 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "description": "Global Water-Stressed Data Center Basins (WRI Aqueduct 4.0) & Major Grid-Constrained Power Corridors (2026)",
+    "sources": [
+      "WRI Aqueduct 4.0 Baseline Water Stress Atlas",
+      "PJM, ERCOT, EirGrid, TenneT, National Grid UK, KEPCO, TEPCO, EMA/TNB & MISO 2025-2026 Grid Queue Notices"
+    ]
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-phoenix-co-river",
+        "layer": "water_stress",
+        "name": "Phoenix & Salt River / Colorado Basin",
+        "country": "US",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Desert aquifer & Colorado River allocations under extreme drought pressure; evaporative cooling scrutinised across Maricopa County & Mesa/Goodyear."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-113.2, 32.8], [-111.1, 32.8], [-110.9, 34.1], [-112.9, 34.2], [-113.2, 32.8]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-west-texas-permian",
+        "layer": "water_stress",
+        "name": "West & Central Texas (Ogallala / Edwards Aquifer)",
+        "country": "US",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Arid basins hosting multi-GW Stargate/Abilene & San Antonio AI campuses where groundwater depletion is a central local concern."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-103.5, 29.0], [-97.8, 29.0], [-97.4, 33.6], [-103.2, 34.0], [-103.5, 29.0]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-utah-great-salt-lake",
+        "layer": "water_stress",
+        "name": "Wasatch Front / Great Salt Lake Basin",
+        "country": "US",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "High-desert basin experiencing historic Great Salt Lake decline alongside rapid Bluffdale, Lehi, and Salt Lake City data center growth."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-113.1, 39.8], [-111.2, 39.8], [-111.2, 41.6], [-113.1, 41.6], [-113.1, 39.8]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-california-central-bay",
+        "layer": "water_stress",
+        "name": "California Silicon Valley & Central Valley",
+        "country": "US",
+        "severity": "high",
+        "severity_label": "High (40-80% withdrawal)",
+        "detail": "Recurring multi-year droughts and municipal water limits across Santa Clara, Sacramento, and Southern California corridors."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-122.6, 36.6], [-119.8, 36.6], [-119.8, 39.0], [-122.6, 39.0], [-122.6, 36.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-nova-potomac",
+        "layer": "water_stress",
+        "name": "Northern Virginia (Occoquan / Potomac Corridor)",
+        "country": "US",
+        "severity": "medium_high",
+        "severity_label": "Elevated Seasonal Stress",
+        "detail": "World's highest data center concentration (Loudoun & Prince William) driving rapid growth in municipal cooling-water withdrawals."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-78.2, 38.4], [-76.9, 38.4], [-76.9, 39.4], [-78.2, 39.4], [-78.2, 38.4]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-queretaro-lerma",
+        "layer": "water_stress",
+        "name": "Querétaro / Lerma-Chapala Basin",
+        "country": "MX",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Semi-arid highland basin experiencing municipal water shortages alongside Latin America's fastest-growing cloud campus cluster."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-101.6, 19.7], [-99.2, 19.7], [-99.2, 21.5], [-101.6, 21.5], [-101.6, 19.7]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-chile-maipo",
+        "layer": "water_stress",
+        "name": "Santiago / Maipo River Basin",
+        "country": "CL",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "15+ year mega-drought basin where community aquifer litigation forced redesigns of water-cooled hyperscale proposals in Cerrillos."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-71.6, -34.2], [-69.9, -34.2], [-69.9, -32.8], [-71.6, -32.8], [-71.6, -34.2]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-spain-tagus-ebro",
+        "layer": "water_stress",
+        "name": "Spain Central / Tagus & Aragón Ebro Basins",
+        "country": "ES",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Drought-exposed Iberian basins hosting multi-GW Madrid, Talavera, and Aragón expansions—focus of 'Tu Nube Seca Mi Río' protests."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-5.4, 39.4], [0.2, 39.4], [0.2, 42.3], [-5.4, 42.3], [-5.4, 39.4]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-london-thames",
+        "layer": "water_stress",
+        "name": "Southeast England / Thames Basin",
+        "country": "GB",
+        "severity": "high",
+        "severity_label": "High (40-80% withdrawal)",
+        "detail": "UK Environment Agency designates Southeast England as 'seriously water stressed' amid M4 / Slough / Green Belt campus growth."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-1.6, 51.0], [0.9, 51.0], [0.9, 52.1], [-1.6, 52.1], [-1.6, 51.0]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-arabian-gulf",
+        "layer": "water_stress",
+        "name": "UAE & Saudi Arabia Desalination Corridor",
+        "country": "AE",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Hyper-arid Gulf hubs (Abu Dhabi, Dubai, Riyadh) relying on desalination and closed-loop liquid cooling for multi-GW sovereign AI builds."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[45.5, 22.8], [56.2, 22.8], [56.2, 26.5], [45.5, 26.5], [45.5, 22.8]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-india-west-south",
+        "layer": "water_stress",
+        "name": "India Deccan & Coastal Hubs (Mumbai / Hyderabad / Chennai)",
+        "country": "IN",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Severe seasonal water-table stress across India's flagship hyperscale clusters requiring zero-liquid-discharge or air-cooled designs."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[72.4, 12.2], [81.0, 12.2], [81.0, 20.0], [72.4, 20.0], [72.4, 12.2]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-north-china-plain",
+        "layer": "water_stress",
+        "name": "Beijing–Tianjin–Hebei (North China Plain)",
+        "country": "CN",
+        "severity": "extremely_high",
+        "severity_label": "Extremely High (>80% withdrawal)",
+        "detail": "Acute groundwater overdraft driving China's 'Eastern Data, Western Computing' siting shift away from Beijing."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[114.2, 37.8], [118.8, 37.8], [118.8, 41.2], [114.2, 41.2], [114.2, 37.8]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-south-africa-gauteng",
+        "layer": "water_stress",
+        "name": "Johannesburg / Vaal River System",
+        "country": "ZA",
+        "severity": "high",
+        "severity_label": "High (40-80% withdrawal)",
+        "detail": "Gauteng municipal water infrastructure strain alongside Africa's largest interconnection hub."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[26.8, -27.1], [29.2, -27.1], [29.2, -25.1], [26.8, -25.1], [26.8, -27.1]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-australia-nsw-vic",
+        "layer": "water_stress",
+        "name": "Southeast Australia (Sydney & Melbourne Catchments)",
+        "country": "AU",
+        "severity": "high",
+        "severity_label": "High Seasonal Variability",
+        "detail": "NSW & Victoria regulators reviewing mandatory water-use disclosure for rapid hyperscale expansion."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[143.8, -38.5], [152.0, -38.5], [152.0, -32.8], [143.8, -32.8], [143.8, -38.5]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-johor-singapore",
+        "layer": "water_stress",
+        "name": "Johor–Singapore Linggiu Reservoir Corridor",
+        "country": "MY",
+        "severity": "high",
+        "severity_label": "High Supply Competition",
+        "detail": "Johor introduced stricter cooling-water screening to safeguard cross-border Linggiu water reserves amid 2+ GW AI buildout."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[102.9, 1.1], [104.5, 1.1], [104.5, 2.2], [102.9, 2.2], [102.9, 1.1]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "water-italy-po-valley",
+        "layer": "water_stress",
+        "name": "Milan / Po River Valley",
+        "country": "IT",
+        "severity": "high",
+        "severity_label": "High (40-80% withdrawal)",
+        "detail": "Recurring Alpine snowpack droughts tightening agricultural & industrial water allocation around Lombardy's data center boom."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[7.8, 44.6], [11.5, 44.6], [11.5, 45.9], [7.8, 45.9], [7.8, 44.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-pjm-nova-midatlantic",
+        "layer": "grid_corridor",
+        "name": "PJM Interconnection — Data Center Alley & Mid-Atlantic",
+        "country": "US",
+        "operator": "PJM / Dominion Energy",
+        "severity": "critical",
+        "severity_label": "Critical Queue & Capacity Surge",
+        "detail": "Record PJM capacity auction price spikes and 500kV transmission bottlenecks across Northern Virginia, Maryland, Pennsylvania, and Central Ohio."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-83.8, 37.6], [-75.8, 37.6], [-75.4, 41.2], [-83.8, 41.2], [-83.8, 37.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-ercot-texas",
+        "layer": "grid_corridor",
+        "name": "ERCOT Texas Large-Load Queue (38+ GW Pipeline)",
+        "country": "US",
+        "operator": "ERCOT",
+        "severity": "critical",
+        "severity_label": "Critical Queue / 2026 Grid Audit",
+        "detail": "Over 38 GW of large flexible load requests across Dallas–Fort Worth, Abilene, West Texas, and Austin prompted ERCOT grid audits and curtailable-load mandates."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-102.2, 29.4], [-95.2, 29.4], [-95.2, 33.9], [-102.2, 33.9], [-102.2, 29.4]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-georgia-power-southeast",
+        "layer": "grid_corridor",
+        "name": "Metro Atlanta / Georgia Power & Carolinas Corridor",
+        "country": "US",
+        "operator": "Southern Co. / Duke Energy",
+        "severity": "constrained",
+        "severity_label": "Constrained — New Large-Load Tariffs",
+        "detail": "Multi-GW metro Atlanta & Charlotte buildout triggered PSC ratepayer protection tariffs and county siting moratoriums."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-85.6, 32.8], [-80.0, 32.8], [-80.0, 35.8], [-85.6, 35.8], [-85.6, 32.8]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-miso-midwest",
+        "layer": "grid_corridor",
+        "name": "MISO Upper Midwest (WI / IL / IN / IA)",
+        "country": "US",
+        "operator": "MISO / ComEd / We Energies",
+        "severity": "constrained",
+        "severity_label": "Constrained Transmission Corridor",
+        "detail": "Surging AI campus filings from Chicago to Mount Pleasant WI and Indiana stretching MISO transmission & generation reserves."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-93.8, 39.2], [-85.2, 39.2], [-85.2, 44.0], [-93.8, 44.0], [-93.8, 39.2]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-eirgrid-dublin",
+        "layer": "grid_corridor",
+        "name": "EirGrid Greater Dublin Constraint Zone",
+        "country": "IE",
+        "operator": "EirGrid / ESB Networks",
+        "severity": "critical",
+        "severity_label": "De Facto Moratorium (23% National Load)",
+        "detail": "Data centers consume 23% of Ireland's metered electricity; EirGrid restricts new Dublin grid connections until 2028+ without onsite dispatchable power."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-7.2, 52.9], [-5.8, 52.9], [-5.8, 53.9], [-7.2, 53.9], [-7.2, 52.9]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-tennet-amsterdam",
+        "layer": "grid_corridor",
+        "name": "TenneT Randstad / Amsterdam-Flevoland Congestion Zone",
+        "country": "NL",
+        "operator": "TenneT / Liander",
+        "severity": "critical",
+        "severity_label": "Severe Congestion + National >70 MW Cap",
+        "detail": "Severe Dutch high-voltage grid congestion alongside national cabinet restrictions barring >70 MW hyperscale campuses outside designated zones."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[4.2, 51.9], [6.2, 51.9], [6.2, 53.1], [4.2, 53.1], [4.2, 51.9]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-london-west-m4",
+        "layer": "grid_corridor",
+        "name": "West London / Slough M4 Substation Queue",
+        "country": "GB",
+        "operator": "National Grid / SSEN",
+        "severity": "critical",
+        "severity_label": "Multi-Year Connection Queue (to 2030s)",
+        "detail": "Severe transmission capacity bottlenecks around Slough, Hayes, and Buckinghamshire forced new housing & data center grid reforms."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-1.2, 51.2], [0.5, 51.2], [0.5, 51.9], [-1.2, 51.9], [-1.2, 51.2]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-frankfurt-rhine-main",
+        "layer": "grid_corridor",
+        "name": "Frankfurt Rhine-Main Grid Cluster",
+        "country": "DE",
+        "operator": "Amprion / Mainova",
+        "severity": "constrained",
+        "severity_label": "Constrained + EnEfG PUE ≤ 1.2 Mandate",
+        "detail": "Europe's largest interconnection hub facing substation lead times and mandatory July 2026 German EnEfG efficiency & waste-heat rules."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[7.8, 49.7], [9.4, 49.7], [9.4, 50.6], [7.8, 50.6], [7.8, 49.7]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-kepco-seoul",
+        "layer": "grid_corridor",
+        "name": "KEPCO Seoul Metropolitan Congestion Zone",
+        "country": "KR",
+        "operator": "KEPCO",
+        "severity": "critical",
+        "severity_label": "Power-Impact Curb (Distributed Energy Act)",
+        "detail": "Over 70% of South Korea's data center demand concentrates around Seoul; new power-impact assessments push builds to non-capital provinces."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[126.3, 36.9], [127.8, 36.9], [127.8, 38.0], [126.3, 38.0], [126.3, 36.9]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-tepco-tokyo",
+        "layer": "grid_corridor",
+        "name": "Greater Tokyo / Inzai TEPCO Grid Corridor",
+        "country": "JP",
+        "operator": "TEPCO Power Grid",
+        "severity": "constrained",
+        "severity_label": "Rapid AI Load Growth — Substation Expansion",
+        "detail": "Intense hyperscale concentration in Inzai & West Tokyo driving multi-billion yen TEPCO substation upgrades and Hokkaido decentralization."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[139.0, 35.2], [140.6, 35.2], [140.6, 36.2], [139.0, 36.2], [139.0, 35.2]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-singapore-johor",
+        "layer": "grid_corridor",
+        "name": "Singapore–Johor Cross-Border Power Corridor",
+        "country": "SG",
+        "operator": "EMA Singapore / Tenaga Nasional (TNB)",
+        "severity": "constrained",
+        "severity_label": "Strict Capacity Allocation (SG 300 MW / Johor Screening)",
+        "detail": "Singapore's green capacity cap pushed 2+ GW of spillover into Johor, prompting TNB grid reinforcement and green-energy tariffs."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[103.2, 1.15], [104.3, 1.15], [104.3, 1.95], [103.2, 1.95], [103.2, 1.15]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grid-hydro-quebec",
+        "layer": "grid_corridor",
+        "name": "Hydro-Québec Greater Montreal Allocation Zone",
+        "country": "CA",
+        "operator": "Hydro-Québec",
+        "severity": "constrained",
+        "severity_label": "Large-Load Queue Screening (>5 MW)",
+        "detail": "Clean hydro surplus tightened as EV, aluminum, and AI data center loads compete for Quebec's firm winter peak capacity."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-74.6, 45.0], [-72.4, 45.0], [-72.4, 46.2], [-74.6, 46.2], [-74.6, 45.0]]]
+      }
+    }
+  ]
+}

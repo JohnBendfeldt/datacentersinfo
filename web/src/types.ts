@@ -273,3 +273,24 @@ export interface FilterState {
   tier: string;
   radiusMiles: number;
 }
+
+export interface ImpactLayersGeoJSON {
+  type: 'FeatureCollection';
+  features: {
+    type: 'Feature';
+    geometry: {
+      type: 'Polygon';
+      coordinates: number[][][];
+    };
+    properties: {
+      id: string;
+      layer: 'water_stress' | 'grid_corridor';
+      name: string;
+      country: string;
+      operator?: string;
+      severity: string;
+      severity_label: string;
+      detail: string;
+    };
+  }[];
+}
