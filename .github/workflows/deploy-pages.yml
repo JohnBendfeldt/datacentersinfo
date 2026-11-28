@@ -1,8 +1,6 @@
-name: Deploy datacentersinfo.com (GitHub Pages)
+name: Deploy datacentersinfo.com (GitHub Pages — Manual)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
