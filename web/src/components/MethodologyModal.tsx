@@ -122,8 +122,16 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             >
               John Bendfeldt
             </a>{' '}
-            (built with Antigravity) as a free, open civic resource — alongside other free learning &amp; utility tools
-            like{' '}
+            (built with Antigravity) as a free, open civic resource — alongside other free learning tools like{' '}
+            <a
+              href="https://basiclanguage.school"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontWeight: 600 }}
+            >
+              Basic Language School
+            </a>{' '}
+            and{' '}
             <a
               href="https://paintthepresidents.com"
               target="_blank"
