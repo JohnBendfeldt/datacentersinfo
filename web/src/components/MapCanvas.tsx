@@ -1,0 +1,669 @@
+import { useEffect, useRef } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import type { GeoJSONSource, Map as MLMap, MapLayerMouseEvent, Popup } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import type { FeatureCollection, Point } from 'geojson';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
+import type {
+  ActionGeoJSON,
+  BasemapTheme,
+  FacilityFeature,
+  FacilityGeoJSON,
+  FacilityWithDistance,
+  MapMode,
+  UserLocation,
+} from '../types';
+import { getCriColor, CRI_LABELS, STATUS_LABELS } from '../utils/cri';
+import {
+  buildConnectorLinesGeoJSON,
+  buildDistanceRingsGeoJSON,
+  formatDistance,
+  haversineMiles,
+} from '../utils/geo';
+
+interface MapCanvasProps {
+  facilities: FacilityGeoJSON;
+  actions: ActionGeoJSON | null;
+  mapMode: MapMode;
+  basemap: BasemapTheme;
+  showActions: boolean;
+  userLocation: UserLocation | null;
+  nearestList: FacilityWithDistance[];
+  selectedFacility: FacilityFeature | null;
+  distanceUnit: 'mi' | 'km';
+  flyTarget: { lng: number; lat: number; zoom: number; seq: number } | null;
+  onSelectFacility: (feature: FacilityFeature) => void;
+}
+
+const BASEMAP_URLS: Record<BasemapTheme, string> = {
+  light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+  dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  voyager: 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
+};
+
+const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+const CRI_COLOR_EXPR: maplibregl.ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['get', 'cri'],
+  18, '#B91C1C',
+  36, '#D95F36',
+  50, '#9A8A76',
+  64, '#238275',
+  80, '#0F6B5D',
+];
+
+const CLUSTER_CRI_COLOR_EXPR: maplibregl.ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['/', ['get', 'criSum'], ['get', 'point_count']],
+  24, '#B91C1C',
+  38, '#D95F36',
+  50, '#9A8A76',
+  62, '#238275',
+  76, '#0F6B5D',
+];
+
+function escapeHtml(str: string): string {
+  return str
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+export function MapCanvas({
+  facilities,
+  actions,
+  mapMode,
+  basemap,
+  showActions,
+  userLocation,
+  nearestList,
+  selectedFacility,
+  distanceUnit,
+  flyTarget,
+  onSelectFacility,
+}: MapCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const popupRef = useRef<Popup | null>(null);
+  const originMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const loadedStyleRef = useRef<BasemapTheme>(basemap);
+  const styleReadyRef = useRef<boolean>(false);
+
+  // Keep latest props available to event handlers without re-binding listeners
+  const latestRef = useRef({
+    facilities,
+    actions,
+    mapMode,
+    basemap,
+    showActions,
+    userLocation,
+    nearestList,
+    selectedFacility,
+    distanceUnit,
+    onSelectFacility,
+  });
+  useEffect(() => {
+    latestRef.current = {
+      facilities,
+      actions,
+      mapMode,
+      basemap,
+      showActions,
+      userLocation,
+      nearestList,
+      selectedFacility,
+      distanceUnit,
+      onSelectFacility,
+    };
+  });
+
+  // Lookup map by facility id for click resolution
+  const facilityByIdRef = useRef<Map<string, FacilityFeature>>(new Map());
+  useEffect(() => {
+    const m = new Map<string, FacilityFeature>();
+    for (const f of facilities.features) {
+      m.set(f.properties.id, f);
+    }
+    facilityByIdRef.current = m;
+  }, [facilities]);
+
+  const installSourcesAndLayers = (map: MLMap) => {
+    const state = latestRef.current;
+    const isDark = state.basemap === 'dark';
+    const strokeClr = isDark ? '#0D1218' : '#FFFFFF';
+    const ringClr = isDark ? 'rgba(241, 244, 248, 0.32)' : 'rgba(20, 24, 31, 0.28)';
+
+    // 1. Clustered facility source (for Markers mode)
+    if (!map.getSource('facilities-clustered')) {
+      map.addSource('facilities-clustered', {
+        type: 'geojson',
+        data: state.facilities as unknown as FeatureCollection,
+        cluster: true,
+        clusterMaxZoom: 9,
+        clusterRadius: 42,
+        clusterProperties: {
+          criSum: ['+', ['get', 'cri']],
+        },
+      });
+    }
+
+    // 2. Unclustered facility source (for Heat Maps + selected halo)
+    if (!map.getSource('facilities-raw')) {
+      map.addSource('facilities-raw', {
+        type: 'geojson',
+        data: state.facilities as unknown as FeatureCollection,
+      });
+    }
+
+    // 3. Civic actions overlay source
+    if (!map.getSource('civic-actions')) {
+      map.addSource('civic-actions', {
+        type: 'geojson',
+        data: (state.actions || EMPTY_FC) as unknown as FeatureCollection,
+      });
+    }
+
+    // 4. User distance rings & top-5 connectors
+    if (!map.getSource('distance-rings')) {
+      map.addSource('distance-rings', { type: 'geojson', data: EMPTY_FC });
+    }
+    if (!map.getSource('nearest-connectors')) {
+      map.addSource('nearest-connectors', { type: 'geojson', data: EMPTY_FC });
+    }
+
+    // ---- HEAT MAP LAYERS (Resistance vs. Welcoming) ----
+    if (!map.getLayer('heat-welcoming')) {
+      map.addLayer({
+        id: 'heat-welcoming',
+        type: 'heatmap',
+        source: 'facilities-raw',
+        paint: {
+          'heatmap-weight': ['interpolate', ['linear'], ['get', 'wWel'], 0, 0, 1, 1.35],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 1.0, 9, 2.2],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 24, 6, 36, 10, 48],
+          'heatmap-opacity': 0.78,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(15, 107, 93, 0)',
+            0.18, 'rgba(56, 178, 160, 0.32)',
+            0.42, 'rgba(35, 130, 117, 0.62)',
+            0.72, 'rgba(15, 107, 93, 0.84)',
+            1.0, 'rgba(6, 78, 66, 0.94)',
+          ],
+        },
+      });
+    }
+
+    if (!map.getLayer('heat-resistance')) {
+      map.addLayer({
+        id: 'heat-resistance',
+        type: 'heatmap',
+        source: 'facilities-raw',
+        paint: {
+          'heatmap-weight': ['interpolate', ['linear'], ['get', 'wRes'], 0, 0, 1, 1.45],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 1.0, 9, 2.3],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 24, 6, 36, 10, 48],
+          'heatmap-opacity': 0.82,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(185, 28, 28, 0)',
+            0.16, 'rgba(244, 152, 92, 0.34)',
+            0.4, 'rgba(217, 95, 54, 0.65)',
+            0.72, 'rgba(185, 28, 28, 0.86)',
+            1.0, 'rgba(127, 29, 29, 0.95)',
+          ],
+        },
+      });
+    }
+
+    if (!map.getLayer('heat-density')) {
+      map.addLayer({
+        id: 'heat-density',
+        type: 'heatmap',
+        source: 'facilities-raw',
+        paint: {
+          'heatmap-weight': 1,
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 0.85, 9, 2.0],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 20, 6, 30, 10, 42],
+          'heatmap-opacity': 0.82,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(20, 24, 31, 0)',
+            0.2, 'rgba(71, 85, 105, 0.35)',
+            0.48, 'rgba(35, 130, 117, 0.65)',
+            0.75, 'rgba(217, 95, 54, 0.85)',
+            1.0, 'rgba(185, 28, 28, 0.95)',
+          ],
+        },
+      });
+    }
+
+    // Subtle clickable facility points visible in heatmap mode when zoomed in
+    if (!map.getLayer('heat-click-points')) {
+      map.addLayer({
+        id: 'heat-click-points',
+        type: 'circle',
+        source: 'facilities-raw',
+        minzoom: 5.5,
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5.5, 3, 10, 6],
+          'circle-color': CRI_COLOR_EXPR,
+          'circle-opacity': ['interpolate', ['linear'], ['zoom'], 5.5, 0.35, 8.5, 0.88],
+          'circle-stroke-width': 1,
+          'circle-stroke-color': strokeClr,
+        },
+      });
+    }
+
+    // ---- DISTANCE RINGS & CONNECTORS ----
+    if (!map.getLayer('distance-rings-line')) {
+      map.addLayer({
+        id: 'distance-rings-line',
+        type: 'line',
+        source: 'distance-rings',
+        paint: {
+          'line-color': ringClr,
+          'line-width': 1.25,
+          'line-dasharray': [4, 4],
+        },
+      });
+    }
+
+    if (!map.getLayer('nearest-connectors-line')) {
+      map.addLayer({
+        id: 'nearest-connectors-line',
+        type: 'line',
+        source: 'nearest-connectors',
+        paint: {
+          'line-color': isDark ? 'rgba(241, 244, 248, 0.55)' : 'rgba(20, 24, 31, 0.45)',
+          'line-width': 1.5,
+          'line-dasharray': [2, 2],
+        },
+      });
+    }
+
+    // ---- CIVIC ACTIONS & MORATORIUMS OVERLAY ----
+    if (!map.getLayer('civic-actions-layer')) {
+      map.addLayer({
+        id: 'civic-actions-layer',
+        type: 'circle',
+        source: 'civic-actions',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 3.2, 8, 6.2, 12, 8.5],
+          'circle-color': [
+            'match',
+            ['get', 'outcome'],
+            'win', '#B91C1C',
+            'loss', '#0F6B5D',
+            'mixed', '#D97706',
+            '#D95F36',
+          ],
+          'circle-opacity': 0.25,
+          'circle-stroke-width': 1.6,
+          'circle-stroke-color': [
+            'match',
+            ['get', 'outcome'],
+            'win', '#B91C1C',
+            'loss', '#0F6B5D',
+            'mixed', '#D97706',
+            '#D95F36',
+          ],
+        },
+      });
+    }
+
+    // ---- CLUSTERED MARKER LAYERS ----
+    if (!map.getLayer('facility-clusters')) {
+      map.addLayer({
+        id: 'facility-clusters',
+        type: 'circle',
+        source: 'facilities-clustered',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': CLUSTER_CRI_COLOR_EXPR,
+          'circle-radius': ['step', ['get', 'point_count'], 15, 15, 20, 50, 25, 150, 31],
+          'circle-opacity': 0.9,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': strokeClr,
+        },
+      });
+    }
+
+    if (!map.getLayer('facility-cluster-count')) {
+      map.addLayer({
+        id: 'facility-cluster-count',
+        type: 'symbol',
+        source: 'facilities-clustered',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+          'text-size': 11.5,
+        },
+        paint: {
+          'text-color': '#FFFFFF',
+        },
+      });
+    }
+
+    if (!map.getLayer('facility-points')) {
+      map.addLayer({
+        id: 'facility-points',
+        type: 'circle',
+        source: 'facilities-clustered',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            3, ['case', ['==', ['get', 'tp'], 'hyperscale'], 5.2, 3.8],
+            8, ['case', ['==', ['get', 'tp'], 'hyperscale'], 8.5, 6.0],
+            13, ['case', ['==', ['get', 'tp'], 'hyperscale'], 11.5, 8.2],
+          ],
+          'circle-color': CRI_COLOR_EXPR,
+          'circle-stroke-width': 1.6,
+          'circle-stroke-color': strokeClr,
+          'circle-opacity': 0.95,
+        },
+      });
+    }
+
+    // Selected facility highlight halo
+    if (!map.getLayer('facility-selected-halo')) {
+      map.addLayer({
+        id: 'facility-selected-halo',
+        type: 'circle',
+        source: 'facilities-raw',
+        filter: ['==', ['get', 'id'], state.selectedFacility?.properties.id || '__none__'],
+        paint: {
+          'circle-radius': 16,
+          'circle-color': 'transparent',
+          'circle-stroke-width': 3,
+          'circle-stroke-color': isDark ? '#F1F4F8' : '#14181F',
+          'circle-opacity': 1,
+        },
+      });
+    }
+
+    syncLayerVisibility(map, state.mapMode, state.showActions);
+    syncUserOverlays(map, state.userLocation, state.nearestList);
+  };
+
+  const syncLayerVisibility = (map: MLMap, mode: MapMode, actionsVisible: boolean) => {
+    const setVis = (id: string, visible: boolean) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+      }
+    };
+    const isMarkers = mode === 'markers';
+    setVis('facility-clusters', isMarkers);
+    setVis('facility-cluster-count', isMarkers);
+    setVis('facility-points', isMarkers);
+
+    setVis('heat-resistance', mode === 'heatmap_diverging' || mode === 'heatmap_resistance');
+    setVis('heat-welcoming', mode === 'heatmap_diverging' || mode === 'heatmap_welcoming');
+    setVis('heat-density', mode === 'heatmap_density');
+    setVis('heat-click-points', !isMarkers);
+
+    setVis('civic-actions-layer', actionsVisible);
+  };
+
+  const syncUserOverlays = (
+    map: MLMap,
+    origin: UserLocation | null,
+    nearest: FacilityWithDistance[],
+  ) => {
+    const ringsSrc = map.getSource('distance-rings') as GeoJSONSource | undefined;
+    const connSrc = map.getSource('nearest-connectors') as GeoJSONSource | undefined;
+
+    if (origin) {
+      ringsSrc?.setData(buildDistanceRingsGeoJSON(origin, [10, 25, 50]) as unknown as FeatureCollection);
+      connSrc?.setData(buildConnectorLinesGeoJSON(origin, nearest, 5) as unknown as FeatureCollection);
+
+      if (!originMarkerRef.current) {
+        const el = document.createElement('div');
+        el.style.width = '18px';
+        el.style.height = '18px';
+        el.style.borderRadius = '50%';
+        el.style.background = '#14181F';
+        el.style.border = '3px solid #FFFFFF';
+        el.style.boxShadow = '0 2px 10px rgba(0,0,0,0.45)';
+        originMarkerRef.current = new maplibregl.Marker({ element: el })
+          .setLngLat([origin.lng, origin.lat])
+          .addTo(map);
+      } else {
+        originMarkerRef.current.setLngLat([origin.lng, origin.lat]);
+      }
+    } else {
+      ringsSrc?.setData(EMPTY_FC);
+      connSrc?.setData(EMPTY_FC);
+      if (originMarkerRef.current) {
+        originMarkerRef.current.remove();
+        originMarkerRef.current = null;
+      }
+    }
+  };
+
+  // Mount MapLibre instance once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: BASEMAP_URLS[loadedStyleRef.current],
+      center: [-103.5, 39.2],
+      zoom: 3.65,
+      minZoom: 2.5,
+      maxZoom: 17,
+      attributionControl: { compact: true },
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+    const popup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 12,
+      maxWidth: '280px',
+    });
+    popupRef.current = popup;
+
+    map.on('style.load', () => {
+      styleReadyRef.current = true;
+      installSourcesAndLayers(map);
+    });
+
+    // Click cluster -> expand
+    map.on('click', 'facility-clusters', async (e: MapLayerMouseEvent) => {
+      const features = map.queryRenderedFeatures(e.point, { layers: ['facility-clusters'] });
+      const first = features[0];
+      if (!first) return;
+      const clusterId = first.properties?.cluster_id;
+      const src = map.getSource('facilities-clustered') as GeoJSONSource | undefined;
+      if (!src || clusterId == null) return;
+      try {
+        const zoom = await src.getClusterExpansionZoom(clusterId);
+        const coords = (first.geometry as Point).coordinates as [number, number];
+        map.easeTo({ center: coords, zoom: Math.min(zoom + 0.5, 13), duration: 480 });
+      } catch {
+        // Ignore transient cluster expansion error
+      }
+    });
+
+    // Click individual facility (in either markers or heatmap mode)
+    const handlePointClick = (e: MapLayerMouseEvent) => {
+      const fid = e.features?.[0]?.properties?.id;
+      if (!fid) return;
+      const found = facilityByIdRef.current.get(String(fid));
+      if (found) {
+        latestRef.current.onSelectFacility(found);
+      }
+    };
+    map.on('click', 'facility-points', handlePointClick);
+    map.on('click', 'heat-click-points', handlePointClick);
+
+    // Hover tooltip on facilities
+    const handlePointEnter = (e: MapLayerMouseEvent) => {
+      map.getCanvas().style.cursor = 'pointer';
+      const feat = e.features?.[0];
+      if (!feat) return;
+      const props = feat.properties || {};
+      const coords = (feat.geometry as Point).coordinates as [number, number];
+      const cri = Number(props.cri ?? 50);
+      const tierKey = String(props.tier || 'mixed') as keyof typeof CRI_LABELS;
+      const statusKey = String(props.st || 'operating') as keyof typeof STATUS_LABELS;
+      const color = getCriColor(cri);
+
+      let distHtml = '';
+      const loc = latestRef.current.userLocation;
+      if (loc) {
+        const d = haversineMiles(loc.lat, loc.lng, coords[1], coords[0]);
+        distHtml = `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;">${formatDistance(d, latestRef.current.distanceUnit)} from your address</div>`;
+      }
+
+      const cityState = [props.city, props.state].filter(Boolean).join(', ');
+      popup
+        .setLngLat(coords)
+        .setHTML(
+          `<div style="font-weight:700;font-size:13px;line-height:1.25;margin-bottom:3px;">${escapeHtml(String(props.name || 'Data Center'))}</div>
+           <div style="font-size:11.5px;opacity:0.78;margin-bottom:6px;">${escapeHtml(String(props.op || ''))}${cityState ? ' · ' + escapeHtml(cityState) : ''}</div>
+           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+             <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:${color};">
+               <span style="width:7px;height:7px;border-radius:50%;background:${color};display:inline-block;"></span>
+               CRI ${cri.toFixed(0)} · ${escapeHtml(CRI_LABELS[tierKey] || '')}
+             </span>
+           </div>
+           <div style="margin-top:3px;font-size:11px;opacity:0.7;">${escapeHtml(STATUS_LABELS[statusKey] || 'Operating')}${props.mw ? ` · ${Number(props.mw).toLocaleString()} MW` : ''}</div>
+           ${distHtml}`,
+        )
+        .addTo(map);
+    };
+
+    const handlePointLeave = () => {
+      map.getCanvas().style.cursor = '';
+      popup.remove();
+    };
+
+    map.on('mouseenter', 'facility-points', handlePointEnter);
+    map.on('mouseleave', 'facility-points', handlePointLeave);
+    map.on('mouseenter', 'heat-click-points', handlePointEnter);
+    map.on('mouseleave', 'heat-click-points', handlePointLeave);
+
+    map.on('mouseenter', 'facility-clusters', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'facility-clusters', () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    // Hover tooltip on civic actions overlay
+    map.on('mouseenter', 'civic-actions-layer', (e: MapLayerMouseEvent) => {
+      map.getCanvas().style.cursor = 'pointer';
+      const feat = e.features?.[0];
+      if (!feat) return;
+      const p = feat.properties || {};
+      const coords = (feat.geometry as Point).coordinates as [number, number];
+      popup
+        .setLngLat(coords)
+        .setHTML(
+          `<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B91C1C;margin-bottom:2px;">Civic Action · ${escapeHtml(String(p.primary_type || '').replaceAll('_', ' '))}</div>
+           <div style="font-weight:700;font-size:12.5px;">${escapeHtml(String(p.jurisdiction || ''))}, ${escapeHtml(String(p.state || ''))}</div>
+           <div style="font-size:11.5px;opacity:0.8;margin-top:3px;">Outcome: <strong>${escapeHtml(String(p.outcome || 'pending'))}</strong>${p.date ? ` · ${escapeHtml(String(p.date))}` : ''}</div>`,
+        )
+        .addTo(map);
+    });
+    map.on('mouseleave', 'civic-actions-layer', handlePointLeave);
+
+    mapRef.current = map;
+
+    return () => {
+      styleReadyRef.current = false;
+      originMarkerRef.current?.remove();
+      originMarkerRef.current = null;
+      popup.remove();
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Switch basemap style cleanly
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || loadedStyleRef.current === basemap) return;
+    loadedStyleRef.current = basemap;
+    styleReadyRef.current = false;
+    map.setStyle(BASEMAP_URLS[basemap]);
+  }, [basemap]);
+
+  // Update GeoJSON sources when data loads or filters change
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    (map.getSource('facilities-clustered') as GeoJSONSource | undefined)?.setData(
+      facilities as unknown as FeatureCollection,
+    );
+    (map.getSource('facilities-raw') as GeoJSONSource | undefined)?.setData(
+      facilities as unknown as FeatureCollection,
+    );
+  }, [facilities]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current || !actions) return;
+    (map.getSource('civic-actions') as GeoJSONSource | undefined)?.setData(
+      actions as unknown as FeatureCollection,
+    );
+  }, [actions]);
+
+  // Update layer visibility when mapMode or showActions changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncLayerVisibility(map, mapMode, showActions);
+  }, [mapMode, showActions]);
+
+  // Update user origin rings & connectors
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncUserOverlays(map, userLocation, nearestList);
+  }, [userLocation, nearestList]);
+
+  // Update selected facility halo
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current || !map.getLayer('facility-selected-halo')) return;
+    map.setFilter('facility-selected-halo', [
+      '==',
+      ['get', 'id'],
+      selectedFacility?.properties.id || '__none__',
+    ]);
+  }, [selectedFacility]);
+
+  // Smooth flyTo when user searches address, selects state, or clicks facility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !flyTarget) return;
+    map.flyTo({
+      center: [flyTarget.lng, flyTarget.lat],
+      zoom: flyTarget.zoom,
+      duration: 900,
+      essential: true,
+    });
+  }, [flyTarget]);
+
+  return <div ref={containerRef} className="map-viewport" id="atlas-map-canvas" />;
+}

@@ -1,0 +1,642 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  ChevronLeft,
+  Compass,
+  ExternalLink,
+  Info,
+  LocateFixed,
+  MapPin,
+  MessageSquare,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import type {
+  AtlasMetadata,
+  FacilityFeature,
+  FacilityWithDistance,
+  FilterState,
+  SentimentItem,
+  StateSummary,
+  UserLocation,
+} from '../types';
+import {
+  CRI_LABELS,
+  STATUS_LABELS,
+  formatIssueLabel,
+  getCriColor,
+} from '../utils/cri';
+import { PRESET_HUBS, formatDistance } from '../utils/geo';
+
+interface SidebarProps {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  onOpenMethodology: () => void;
+  userLocation: UserLocation | null;
+  geocoding: boolean;
+  geocodeError: string | null;
+  onSearchAddress: (query: string) => void;
+  onSelectPreset: (loc: UserLocation) => void;
+  onUseBrowserLocation: () => void;
+  onClearLocation: () => void;
+  filters: FilterState;
+  onChangeFilters: (next: Partial<FilterState>) => void;
+  distanceUnit: 'mi' | 'km';
+  onToggleUnit: () => void;
+  visibleFacilities: FacilityFeature[];
+  nearestList: FacilityWithDistance[];
+  selectedFacilityId: string | null;
+  onSelectFacility: (feature: FacilityFeature) => void;
+  statesSummary: StateSummary[];
+  onSelectState: (stateSummary: StateSummary) => void;
+  sentimentItems: SentimentItem[];
+  metadata: AtlasMetadata | null;
+}
+
+type ActiveTab = 'facilities' | 'pulse' | 'states';
+type StateSort = 'count' | 'resistant' | 'welcoming';
+
+export function Sidebar({
+  collapsed,
+  onToggleCollapse,
+  onOpenMethodology,
+  userLocation,
+  geocoding,
+  geocodeError,
+  onSearchAddress,
+  onSelectPreset,
+  onUseBrowserLocation,
+  onClearLocation,
+  filters,
+  onChangeFilters,
+  distanceUnit,
+  onToggleUnit,
+  visibleFacilities,
+  nearestList,
+  selectedFacilityId,
+  onSelectFacility,
+  statesSummary,
+  onSelectState,
+  sentimentItems,
+  metadata,
+}: SidebarProps) {
+  const [addressText, setAddressText] = useState('');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('facilities');
+  const [pulseFilter, setPulseFilter] = useState<'all' | 'reddit' | 'news'>('all');
+  const [pulseTone, setPulseTone] = useState<'all' | 'resistant' | 'welcoming'>('all');
+  const [stateSort, setStateSort] = useState<StateSort>('count');
+  const [showFilters, setShowFilters] = useState(true);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (addressText.trim()) {
+      onSearchAddress(addressText.trim());
+    }
+  };
+
+  const displayFacilities = useMemo(() => {
+    if (userLocation) {
+      return nearestList.slice(0, 80);
+    }
+    // Surface flagship landmark campuses and multi-source facilities first for national overview
+    const sorted = [...visibleFacilities].sort((a, b) => {
+      const isLandA = a.properties.id.startsWith('landmark-') ? 1000 : 0;
+      const isLandB = b.properties.id.startsWith('landmark-') ? 1000 : 0;
+      const scoreA = isLandA + (a.properties.mw ? Math.min(400, a.properties.mw * 0.2) : 0) + a.properties.srcN * 25 + Math.min(80, a.properties.nAct * 8);
+      const scoreB = isLandB + (b.properties.mw ? Math.min(400, b.properties.mw * 0.2) : 0) + b.properties.srcN * 25 + Math.min(80, b.properties.nAct * 8);
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return a.properties.name.localeCompare(b.properties.name);
+    });
+    return sorted.slice(0, 80).map((feature) => ({ feature, distanceMiles: -1 }));
+  }, [userLocation, nearestList, visibleFacilities]);
+
+  const filteredPulse = useMemo(() => {
+    return sentimentItems
+      .filter((item) => {
+        if (pulseFilter !== 'all' && item.source_type !== pulseFilter) return false;
+        if (pulseTone !== 'all' && item.sentiment_label !== pulseTone) return false;
+        if (filters.state && item.state !== filters.state) return false;
+        return true;
+      })
+      .slice(0, 80);
+  }, [sentimentItems, pulseFilter, pulseTone, filters.state]);
+
+  const sortedStates = useMemo(() => {
+    const list = [...statesSummary];
+    if (stateSort === 'resistant') {
+      list.sort((a, b) => a.avg_cri - b.avg_cri);
+    } else if (stateSort === 'welcoming') {
+      list.sort((a, b) => b.avg_cri - a.avg_cri);
+    } else {
+      list.sort((a, b) => b.facility_count - a.facility_count);
+    }
+    return list;
+  }, [statesSummary, stateSort]);
+
+  return (
+    <>
+      {collapsed && (
+        <button
+          id="btn-reopen-sidebar"
+          type="button"
+          className="sidebar-reopen-btn"
+          onClick={onToggleCollapse}
+        >
+          <Search size={15} />
+          <span>DataCentersInfo</span>
+        </button>
+      )}
+
+      <aside className={`sidebar-rail ${collapsed ? 'collapsed' : ''}`} aria-label="Data center explorer">
+        <header className="brand-header">
+          <div className="brand-title-group">
+            <h1>DataCentersInfo</h1>
+            <span className="brand-domain">
+              datacentersinfo.com · {metadata ? `${metadata.counts.facilities.toLocaleString()} Sites` : 'U.S. Atlas'}
+            </span>
+          </div>
+          <div className="brand-actions">
+            <button
+              id="btn-open-methodology"
+              type="button"
+              className="icon-btn"
+              onClick={onOpenMethodology}
+              title="CRI Methodology & Data Sources"
+              aria-label="CRI Methodology and Data Sources"
+            >
+              <Info size={16} />
+            </button>
+            <button
+              id="btn-collapse-sidebar"
+              type="button"
+              className="icon-btn"
+              onClick={onToggleCollapse}
+              title="Hide sidebar"
+              aria-label="Hide sidebar"
+            >
+              <ChevronLeft size={16} />
+            </button>
+          </div>
+        </header>
+
+        {/* Address-to-Nearest Distance Search */}
+        <section className="address-section" aria-label="Address distance lookup">
+          <form className="address-form" onSubmit={handleSubmit}>
+            <div className="address-input-wrap">
+              <MapPin size={15} className="address-input-icon" />
+              <input
+                id="input-address-search"
+                type="text"
+                className="address-input"
+                placeholder="Enter U.S. address, city, or ZIP…"
+                value={addressText}
+                onChange={(e) => setAddressText(e.target.value)}
+              />
+              {addressText && (
+                <button
+                  type="button"
+                  className="address-clear-btn"
+                  onClick={() => {
+                    setAddressText('');
+                    onClearLocation();
+                  }}
+                  aria-label="Clear address"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <button
+              id="btn-geocode-submit"
+              type="submit"
+              className="primary-btn"
+              disabled={geocoding}
+            >
+              {geocoding ? 'Finding…' : 'Find'}
+            </button>
+            <button
+              id="btn-use-my-location"
+              type="button"
+              className="geo-locate-btn"
+              onClick={onUseBrowserLocation}
+              title="Use my current location"
+              aria-label="Use my current location"
+            >
+              <LocateFixed size={16} />
+            </button>
+          </form>
+
+          {geocodeError && <div className="address-error">{geocodeError}</div>}
+
+          {userLocation ? (
+            <div className="active-origin-bar">
+              <div className="active-origin-label">
+                <MapPin size={13} style={{ flexShrink: 0 }} />
+                <span title={userLocation.label}>{userLocation.label}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                <select
+                  id="select-radius"
+                  className="radius-select"
+                  value={filters.radiusMiles}
+                  onChange={(e) => onChangeFilters({ radiusMiles: Number(e.target.value) })}
+                  aria-label="Search radius"
+                >
+                  <option value={10}>10 mi</option>
+                  <option value={25}>25 mi</option>
+                  <option value={50}>50 mi</option>
+                  <option value={100}>100 mi</option>
+                  <option value={250}>250 mi</option>
+                  <option value={0}>All U.S.</option>
+                </select>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 24, height: 24 }}
+                  onClick={() => {
+                    setAddressText('');
+                    onClearLocation();
+                  }}
+                  title="Clear address pin"
+                  aria-label="Clear address pin"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="preset-row" aria-label="Quick data center hubs">
+              {PRESET_HUBS.map((hub) => (
+                <button
+                  key={hub.short}
+                  type="button"
+                  className="preset-chip"
+                  onClick={() => {
+                    setAddressText(hub.short);
+                    onSelectPreset({ lat: hub.lat, lng: hub.lng, label: hub.label });
+                  }}
+                >
+                  {hub.short}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Tabs */}
+        <nav className="sidebar-tabs" aria-label="Explorer sections">
+          <button
+            id="tab-facilities"
+            type="button"
+            className={`sidebar-tab ${activeTab === 'facilities' ? 'active' : ''}`}
+            onClick={() => setActiveTab('facilities')}
+          >
+            <MapPin size={13} />
+            <span>{userLocation ? 'Closest' : 'Facilities'}</span>
+          </button>
+          <button
+            id="tab-pulse"
+            type="button"
+            className={`sidebar-tab ${activeTab === 'pulse' ? 'active' : ''}`}
+            onClick={() => setActiveTab('pulse')}
+          >
+            <MessageSquare size={13} />
+            <span>Pulse</span>
+          </button>
+          <button
+            id="tab-states"
+            type="button"
+            className={`sidebar-tab ${activeTab === 'states' ? 'active' : ''}`}
+            onClick={() => setActiveTab('states')}
+          >
+            <Compass size={13} />
+            <span>States</span>
+          </button>
+        </nav>
+
+        {/* TAB 1: FACILITIES / NEAREST */}
+        {activeTab === 'facilities' && (
+          <>
+            {showFilters && (
+              <div className="filter-strip">
+                <input
+                  id="input-filter-query"
+                  type="text"
+                  className="compact-input filter-search-full"
+                  placeholder="Filter by name, operator (AWS, Meta, Equinix…), or county"
+                  value={filters.query}
+                  onChange={(e) => onChangeFilters({ query: e.target.value })}
+                />
+                <select
+                  id="select-filter-state"
+                  className="compact-select"
+                  value={filters.state}
+                  onChange={(e) => onChangeFilters({ state: e.target.value })}
+                  aria-label="Filter by state"
+                >
+                  <option value="">All States (50 + DC)</option>
+                  {[...statesSummary]
+                    .sort((a, b) => a.state_name.localeCompare(b.state_name))
+                    .map((s) => (
+                      <option key={s.state} value={s.state}>
+                        {s.state_name} ({s.facility_count})
+                      </option>
+                    ))}
+                </select>
+                <select
+                  id="select-filter-status"
+                  className="compact-select"
+                  value={filters.status}
+                  onChange={(e) => onChangeFilters({ status: e.target.value })}
+                  aria-label="Filter by status"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="operating">Operating</option>
+                  <option value="under_construction">Under Construction</option>
+                  <option value="proposed">Proposed</option>
+                  <option value="cancelled">Cancelled / Blocked</option>
+                </select>
+                <select
+                  id="select-filter-tier"
+                  className="compact-select filter-search-full"
+                  value={filters.tier}
+                  onChange={(e) => onChangeFilters({ tier: e.target.value })}
+                  aria-label="Filter by reception tier"
+                >
+                  <option value="">All Reception Tiers (Resistance ↔ Welcoming)</option>
+                  <option value="resistant">All Resistant (CRI &lt; 44)</option>
+                  <option value="strongly_resistant">Strongly Resistant (0–29)</option>
+                  <option value="leaning_resistant">Leaning Resistant (30–43)</option>
+                  <option value="mixed">Mixed / Contested (44–56)</option>
+                  <option value="welcoming">All Welcoming (CRI &gt; 56)</option>
+                  <option value="leaning_welcoming">Leaning Welcoming (57–69)</option>
+                  <option value="strongly_welcoming">Strongly Welcoming (70–100)</option>
+                </select>
+              </div>
+            )}
+
+            <div className="results-meta">
+              <span>
+                {userLocation ? (
+                  <>
+                    <strong>{nearestList.length.toLocaleString()}</strong>{' '}
+                    {filters.radiusMiles > 0
+                      ? `within ${filters.radiusMiles} mi`
+                      : 'ranked by distance'}
+                  </>
+                ) : (
+                  <>
+                    <strong>{visibleFacilities.length.toLocaleString()}</strong> facilities matched
+                  </>
+                )}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {userLocation && (
+                  <button
+                    type="button"
+                    className="unit-toggle"
+                    onClick={onToggleUnit}
+                    title="Switch distance units"
+                  >
+                    {distanceUnit}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="unit-toggle"
+                  onClick={() => setShowFilters((v) => !v)}
+                  title="Toggle filters"
+                >
+                  <SlidersHorizontal size={11} style={{ verticalAlign: '-1px' }} />
+                </button>
+              </div>
+            </div>
+
+            <div className="sidebar-scroll">
+              {displayFacilities.length === 0 ? (
+                <div className="empty-state">
+                  No data centers match the current filters or radius. Try expanding your radius or clearing filters.
+                </div>
+              ) : (
+                displayFacilities.map(({ feature, distanceMiles }) => {
+                  const p = feature.properties;
+                  const criColor = getCriColor(p.cri);
+                  const locText = [p.city || p.cnty, p.state].filter(Boolean).join(', ');
+
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`facility-row ${selectedFacilityId === p.id ? 'selected' : ''}`}
+                      onClick={() => onSelectFacility(feature)}
+                    >
+                      <div className="facility-row-top">
+                        <span className="facility-row-name">{p.name}</span>
+                        {distanceMiles >= 0 && (
+                          <span className="distance-badge">
+                            {formatDistance(distanceMiles, distanceUnit)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="facility-row-sub">
+                        <span>{p.op}</span>
+                        {locText && <span>· {locText}</span>}
+                        {p.mw && (
+                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
+                            · {p.mw.toLocaleString()} MW
+                          </span>
+                        )}
+                      </div>
+                      <div className="facility-row-bottom">
+                        <span className={`status-tag ${p.st}`}>
+                          {STATUS_LABELS[p.st] || p.st}
+                        </span>
+                        <span
+                          className="cri-pill"
+                          style={{
+                            color: criColor,
+                            background: `${criColor}18`,
+                          }}
+                        >
+                          <span className="cri-dot" style={{ background: criColor }} />
+                          CRI {p.cri.toFixed(0)} · {CRI_LABELS[p.tier].replace('Strongly ', '').replace('Leaning ', '')}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+
+        {/* TAB 2: COMMUNITY PULSE (REDDIT, COMPLAINTS & LOCAL NEWS) */}
+        {activeTab === 'pulse' && (
+          <>
+            <div className="filter-strip">
+              <select
+                className="compact-select"
+                value={pulseFilter}
+                onChange={(e) => setPulseFilter(e.target.value as 'all' | 'reddit' | 'news')}
+                aria-label="Filter source type"
+              >
+                <option value="all">All Sources ({sentimentItems.length})</option>
+                <option value="reddit">Reddit &amp; Resident Posts</option>
+                <option value="news">Local &amp; State News</option>
+              </select>
+              <select
+                className="compact-select"
+                value={pulseTone}
+                onChange={(e) => setPulseTone(e.target.value as 'all' | 'resistant' | 'welcoming')}
+                aria-label="Filter sentiment tone"
+              >
+                <option value="all">All Sentiment</option>
+                <option value="resistant">Resistance / Complaints</option>
+                <option value="welcoming">Welcoming / Approvals</option>
+              </select>
+            </div>
+            <div className="results-meta">
+              <span>
+                <strong>{filteredPulse.length}</strong> recent discussions &amp; reports
+                {filters.state ? ` in ${filters.state}` : ''}
+              </span>
+              {filters.state && (
+                <button
+                  type="button"
+                  className="unit-toggle"
+                  onClick={() => onChangeFilters({ state: '' })}
+                >
+                  Clear {filters.state}
+                </button>
+              )}
+            </div>
+            <div className="sidebar-scroll">
+              {filteredPulse.length === 0 ? (
+                <div className="empty-state">No community posts matched this filter.</div>
+              ) : (
+                filteredPulse.map((item) => {
+                  const toneColor =
+                    item.sentiment_label === 'resistant'
+                      ? 'var(--res-strong)'
+                      : item.sentiment_label === 'welcoming'
+                        ? 'var(--wel-strong)'
+                        : 'var(--mid-neutral)';
+                  return (
+                    <a
+                      key={item.id}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pulse-card"
+                    >
+                      <div className="evidence-top">
+                        <span className={`pulse-source-badge ${item.source_type}`}>
+                          {item.source_name}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: toneColor, fontWeight: 600 }}>
+                          {item.sentiment_label.toUpperCase()}
+                          {item.state && item.state !== 'US' ? ` · ${item.state}` : ''}
+                        </span>
+                      </div>
+                      <div className="evidence-title">
+                        {item.title}{' '}
+                        <ExternalLink size={11} style={{ display: 'inline', opacity: 0.55 }} />
+                      </div>
+                      {item.snippet && (
+                        <p className="evidence-summary">
+                          {item.snippet.slice(0, 150)}
+                          {item.snippet.length > 150 ? '…' : ''}
+                        </p>
+                      )}
+                      <div className="tag-cloud">
+                        {item.topics.slice(0, 3).map((t) => (
+                          <span key={t} className="issue-tag">
+                            {formatIssueLabel(t)}
+                          </span>
+                        ))}
+                        {item.published_at && (
+                          <span style={{ marginLeft: 'auto', fontSize: '10.5px', color: 'var(--ink-muted)', fontFamily: 'var(--font-mono)' }}>
+                            {item.published_at}
+                          </span>
+                        )}
+                      </div>
+                    </a>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+
+        {/* TAB 3: 50-STATE LEADERBOARD */}
+        {activeTab === 'states' && (
+          <>
+            <div className="filter-strip">
+              <select
+                className="compact-select filter-search-full"
+                value={stateSort}
+                onChange={(e) => setStateSort(e.target.value as StateSort)}
+                aria-label="Sort states"
+              >
+                <option value="count">Sort: Most Data Centers</option>
+                <option value="resistant">Sort: Most Resistant (Lowest CRI)</option>
+                <option value="welcoming">Sort: Most Welcoming (Highest CRI)</option>
+              </select>
+            </div>
+            <div className="results-meta">
+              <span>Click any state to zoom &amp; filter</span>
+              <strong>50 States + DC</strong>
+            </div>
+            <div className="sidebar-scroll">
+              {sortedStates.map((st) => {
+                const color = getCriColor(st.avg_cri);
+                const total = Math.max(1, st.facility_count);
+                const rPct = (st.resistant_count / total) * 100;
+                const mPct = (st.mixed_count / total) * 100;
+                const wPct = (st.welcoming_count / total) * 100;
+                return (
+                  <button
+                    key={st.state}
+                    type="button"
+                    className="state-row"
+                    onClick={() => {
+                      onSelectState(st);
+                      setActiveTab('facilities');
+                    }}
+                  >
+                    <div className="state-row-head">
+                      <span className="state-row-title">
+                        {st.state_name}{' '}
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--ink-muted)', fontWeight: 500 }}>
+                          {st.state}
+                        </span>
+                      </span>
+                      <span
+                        className="cri-pill"
+                        style={{ color, background: `${color}18` }}
+                      >
+                        CRI {st.avg_cri.toFixed(1)}
+                      </span>
+                    </div>
+                    <div className="state-row-sub">
+                      <span>
+                        {st.facility_count} sites · {st.actions_count} civic actions
+                        {st.moratoriums_count > 0 ? ` (${st.moratoriums_count} moratoriums)` : ''}
+                      </span>
+                      <span>{st.sales_tax_exemption ? 'Tax Exempt' : 'No Tax Break'}</span>
+                    </div>
+                    <div className="mini-split-bar" title="Resistant / Mixed / Welcoming site split">
+                      <div style={{ width: `${rPct}%`, background: 'var(--res-strong)' }} />
+                      <div style={{ width: `${mPct}%`, background: 'var(--mid-neutral)' }} />
+                      <div style={{ width: `${wPct}%`, background: 'var(--wel-strong)' }} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </aside>
+    </>
+  );
+}
