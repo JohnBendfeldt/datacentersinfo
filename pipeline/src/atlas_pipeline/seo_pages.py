@@ -143,8 +143,8 @@ def _render_shell(
     </header>
     {body_html}
     <footer>
-      <span>DataCentersInfo.com — Centralized Open Data Center Atlas &amp; Community Reception Index</span>
-      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source Pipeline</a></span>
+      <span>Built by <a href="https://github.com/JohnBendfeldt" style="font-weight:600;text-decoration:none">John Bendfeldt</a> with Antigravity · DataCentersInfo.com</span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/us-datacenter-atlas">Open Source</a></span>
     </footer>
   </div>
 </body>

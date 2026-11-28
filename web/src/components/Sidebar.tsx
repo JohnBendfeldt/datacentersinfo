@@ -793,6 +793,27 @@ export function Sidebar({
             </div>
           </>
         )}
+
+        <footer className="sidebar-credit-footer">
+          <span>
+            Built by{' '}
+            <a
+              href="https://github.com/JohnBendfeldt"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              John Bendfeldt
+            </a>{' '}
+            with Antigravity
+          </span>
+          <a
+            href="https://github.com/JohnBendfeldt/us-datacenter-atlas"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Source
+          </a>
+        </footer>
       </aside>
     </>
   );

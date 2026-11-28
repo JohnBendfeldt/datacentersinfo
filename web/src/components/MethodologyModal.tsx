@@ -111,6 +111,30 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             </li>
           </ul>
 
+          <h3>About This Project</h3>
+          <p style={{ marginTop: 4 }}>
+            Created by{' '}
+            <a
+              href="https://github.com/JohnBendfeldt"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontWeight: 600 }}
+            >
+              John Bendfeldt
+            </a>{' '}
+            (built with Antigravity) as a free, open civic resource — alongside other free learning &amp; utility tools
+            like{' '}
+            <a
+              href="https://paintthepresidents.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontWeight: 600 }}
+            >
+              Paint the Presidents
+            </a>
+            .
+          </p>
+
           <p style={{ marginBottom: 0 }}>
             <a
               href="https://github.com/JohnBendfeldt/us-datacenter-atlas"
