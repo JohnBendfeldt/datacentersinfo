@@ -439,7 +439,7 @@ export function Sidebar({
                   onChange={(e) => onChangeFilters({ tier: e.target.value })}
                   aria-label="Filter by reception tier"
                 >
-                  <option value="">All Reception Tiers (Resistance ↔ Welcoming)</option>
+                  <option value="">All Reception Tiers (Resistant ↔ Welcoming)</option>
                   <option value="resistant">All Resistant (CRI &lt; 44)</option>
                   <option value="strongly_resistant">Strongly Resistant (0–29)</option>
                   <option value="leaning_resistant">Leaning Resistant (30–43)</option>
@@ -572,7 +572,7 @@ export function Sidebar({
                 aria-label="Filter sentiment tone"
               >
                 <option value="all">All Sentiment</option>
-                <option value="resistant">Resistance / Complaints</option>
+                <option value="resistant">Resistant / Complaints</option>
                 <option value="welcoming">Welcoming / Approvals</option>
               </select>
             </div>

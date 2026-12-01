@@ -229,7 +229,7 @@ def generate_seo_pages(
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
           <a class="cta" href="{map_link}">View {html.escape(c['country_name'])} on Map &rarr;</a>
-          <a class="cta cta-outline" href="{heat_link}">Open Resistance vs. Welcoming Heat Map</a>
+          <a class="cta cta-outline" href="{heat_link}">Open Resistant vs. Welcoming Heat Map</a>
         </div>
         <div class="metrics">
           <div class="metric"><div class="metric-val">{c['facility_count']:,}</div><div class="metric-lbl">Tracked Facilities</div></div>
@@ -309,7 +309,7 @@ def generate_seo_pages(
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
           <a class="cta" href="{map_link}">View {html.escape(st['state_name'])} on Map &rarr;</a>
-          <a class="cta cta-outline" href="{heat_link}">Open Resistance vs. Welcoming Heat Map</a>
+          <a class="cta cta-outline" href="{heat_link}">Open Resistant vs. Welcoming Heat Map</a>
         </div>
         <div class="metrics">
           <div class="metric"><div class="metric-val">{st['facility_count']:,}</div><div class="metric-lbl">Tracked Facilities</div></div>

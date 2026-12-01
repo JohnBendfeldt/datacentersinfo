@@ -246,7 +246,7 @@ export function MapControls({
               className={`sub-pill ${mapMode === 'heatmap_diverging' ? 'active' : ''}`}
               onClick={() => onChangeMapMode('heatmap_diverging')}
             >
-              Resistance vs. Welcoming
+              Resistant vs. Welcoming
             </button>
             <button
               id="btn-heat-resistance"
@@ -254,7 +254,7 @@ export function MapControls({
               className={`sub-pill ${mapMode === 'heatmap_resistance' ? 'active' : ''}`}
               onClick={() => onChangeMapMode('heatmap_resistance')}
             >
-              Resistance Only
+              Resistant Only
             </button>
             <button
               id="btn-heat-welcoming"

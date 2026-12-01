@@ -215,7 +215,7 @@ export function FacilityDrawer({
             <div className="cri-spectrum-marker" style={{ left: `${p.cri}%` }} />
           </div>
           <div className="cri-spectrum-ends">
-            <span>Resistance</span>
+            <span>Resistant</span>
             <span>Mixed</span>
             <span>Welcoming</span>
           </div>
