@@ -29,6 +29,7 @@ import {
   getCriColor,
 } from '../utils/cri';
 import { PRESET_HUBS, formatDistance } from '../utils/geo';
+import { safeExternalUrl } from '../utils/url';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -608,14 +609,9 @@ export function Sidebar({
                         ? `${item.state}, US`
                         : 'US'
                       : item.country;
-                  return (
-                    <a
-                      key={item.id}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="pulse-card"
-                    >
+                  const itemUrl = safeExternalUrl(item.url);
+                  const cardInner = (
+                    <>
                       <div className="evidence-top">
                         <span className={`pulse-source-badge ${item.source_type}`}>
                           {item.source_name}
@@ -627,7 +623,7 @@ export function Sidebar({
                       </div>
                       <div className="evidence-title">
                         {item.title}{' '}
-                        <ExternalLink size={11} style={{ display: 'inline', opacity: 0.55 }} />
+                        {itemUrl && <ExternalLink size={11} style={{ display: 'inline', opacity: 0.55 }} />}
                       </div>
                       {item.snippet && (
                         <p className="evidence-summary">
@@ -647,7 +643,22 @@ export function Sidebar({
                           </span>
                         )}
                       </div>
+                    </>
+                  );
+                  return itemUrl ? (
+                    <a
+                      key={item.id}
+                      href={itemUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pulse-card"
+                    >
+                      {cardInner}
                     </a>
+                  ) : (
+                    <div key={item.id} className="pulse-card">
+                      {cardInner}
+                    </div>
                   );
                 })
               )}

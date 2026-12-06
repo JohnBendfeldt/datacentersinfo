@@ -8,6 +8,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlparse
 
 from .config import (
     DEDUP_EXACT_SITE_RADIUS_MILES,
@@ -312,6 +313,19 @@ STATUS_RANK = {
 }
 
 
+def sanitize_http_url(raw: str | None) -> str | None:
+    """Allow only valid http:// or https:// URLs with a hostname; reject javascript:/data: schemes."""
+    if not raw or not isinstance(raw, str):
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return None
+    return cleaned[:500]
+
+
 def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]:
     """Merge multi-source global facilities using a spatial grid index."""
     ordered = sorted(raw_items, key=lambda r: r.priority, reverse=True)
@@ -384,8 +398,9 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
         src_entry = {
             "source": raw.source,
             "source_id": raw.source_id,
-            "url": raw.source_url or "",
+            "url": sanitize_http_url(raw.source_url) or "",
         }
+        clean_website = sanitize_http_url(raw.website)
 
         clean_addr = (
             re.sub(r"\s*(?:https?://\S+|www\.\S+)", "", raw.address, flags=re.I).strip(" ,;-")
@@ -409,8 +424,8 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
                 target.state = state
             if not target.zip_code and raw.zip_code:
                 target.zip_code = str(raw.zip_code).strip()[:12]
-            if not target.website and raw.website:
-                target.website = raw.website.strip()
+            if not target.website and clean_website:
+                target.website = clean_website
             if raw.power_mw and (not target.power_mw or raw.power_mw > target.power_mw):
                 target.power_mw = raw.power_mw
             if raw.sqft and (not target.sqft or raw.sqft > target.sqft):
@@ -454,7 +469,7 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
                 investment_million_usd=raw.investment_million_usd,
                 water_gpd=raw.water_gpd,
                 jobs_promised=raw.jobs_promised,
-                website=raw.website.strip() if raw.website else None,
+                website=clean_website,
                 primary_source=raw.source,
                 sources=[src_entry],
                 _priority=raw.priority,

@@ -13,6 +13,9 @@ import json
 import math
 import os
 import sqlite3
+import threading
+import time
+from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +24,79 @@ from urllib.parse import parse_qs, urlparse
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = REPO_ROOT / "data" / "processed" / "atlas.sqlite"
 EARTH_RADIUS_MILES = 3958.7613
+MAX_BODY_BYTES = 32768
+MAX_IN_CLAUSE_IDS = 50
+DEFAULT_ALLOWED_POST_ORIGINS = frozenset({
+    "https://datacentersinfo.com",
+    "https://www.datacentersinfo.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+})
+
+
+def _get_allowed_post_origins() -> set[str]:
+    raw = os.environ.get("ATLAS_CORS_ORIGINS", "").strip()
+    if not raw:
+        return set(DEFAULT_ALLOWED_POST_ORIGINS)
+    return {item.strip().rstrip("/") for item in raw.split(",") if item.strip()}
+
+
+def sanitize_http_url(raw: object) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return None
+    return cleaned[:500]
+
+
+def _parse_finite_float(raw: object, lo: float, hi: float) -> float | None:
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(val) or not (lo <= val <= hi):
+        return None
+    return val
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory per-IP rate limiter for write endpoints."""
+
+    def __init__(self, max_requests: int = 15, window_seconds: int = 600) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def allow(self, key: str, now: float | None = None) -> tuple[bool, int]:
+        ts = time.monotonic() if now is None else now
+        cutoff = ts - self.window_seconds
+        with self._lock:
+            bucket = self._hits.setdefault(key, deque())
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.max_requests:
+                retry_after = max(1, int(math.ceil(bucket[0] + self.window_seconds - ts)))
+                return False, retry_after
+            bucket.append(ts)
+            # Prune idle keys periodically to keep memory bounded
+            if len(self._hits) > 2048:
+                stale = [k for k, dq in self._hits.items() if not dq or dq[-1] <= cutoff]
+                for k in stale:
+                    del self._hits[k]
+            return True, 0
+
+
+SUBMISSION_RATE_LIMITER = SlidingWindowRateLimiter(
+    max_requests=max(1, int(os.environ.get("ATLAS_RATE_LIMIT_MAX", "15"))),
+    window_seconds=max(10, int(os.environ.get("ATLAS_RATE_LIMIT_WINDOW", "600"))),
+)
 
 
 def haversine_miles(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -32,59 +108,192 @@ def haversine_miles(lat1: float, lng1: float, lat2: float, lng2: float) -> float
 
 
 def get_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 class AtlasAPIHandler(BaseHTTPRequestHandler):
-    def _send_json(self, status: int, payload: object) -> None:
+    timeout = 15
+
+    def version_string(self) -> str:
+        return "datacentersinfo-api"
+
+    def _resolve_post_cors_origin(self) -> str | None:
+        allowed = _get_allowed_post_origins()
+        if "*" in allowed:
+            return "*"
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
+        if origin and origin in allowed:
+            return origin
+        return None
+
+    def _send_security_headers(self, *, no_store: bool = False) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        if no_store:
+            self.send_header("Cache-Control", "no-store")
+
+    def _send_json(
+        self,
+        status: int,
+        payload: object,
+        *,
+        cors_origin: str | None = "*",
+        extra_headers: dict[str, str] | None = None,
+        no_store: bool = False,
+    ) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("X-Powered-By", "datacentersinfo.com")
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            if cors_origin != "*":
+                self.send_header("Vary", "Origin")
+        self._send_security_headers(no_store=no_store or status >= 400)
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/submissions":
+            cors_origin = self._resolve_post_cors_origin()
+            self.send_response(204)
+            if cors_origin:
+                self.send_header("Access-Control-Allow-Origin", cors_origin)
+                if cors_origin != "*":
+                    self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self._send_security_headers(no_store=True)
+            self.end_headers()
+            return
+
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self._send_security_headers()
         self.end_headers()
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        cors_origin = self._resolve_post_cors_origin()
         if parsed.path != "/api/submissions":
-            self._send_json(404, {"error": "Unknown POST endpoint", "endpoints": ["/api/submissions"]})
+            self._send_json(
+                404,
+                {"error": "Unknown POST endpoint", "endpoints": ["/api/submissions"]},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
             return
         if not DB_PATH.exists():
-            self._send_json(503, {"error": "Centralized database not built yet."})
+            self._send_json(
+                503,
+                {"error": "Centralized database not built yet."},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
             return
+
+        client_ip = self.client_address[0] if self.client_address else "unknown"
+        allowed, retry_after = SUBMISSION_RATE_LIMITER.allow(client_ip)
+        if not allowed:
+            self._send_json(
+                429,
+                {"error": "Too many submissions from this address. Please try again later."},
+                cors_origin=cors_origin,
+                extra_headers={"Retry-After": str(retry_after)},
+                no_store=True,
+            )
+            return
+
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
-        if length <= 0 or length > 32768:
-            self._send_json(400, {"error": "Invalid request payload size"})
+        if length <= 0 or length > MAX_BODY_BYTES:
+            self._send_json(
+                400,
+                {"error": "Invalid request payload size"},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
             return
         try:
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            self._send_json(400, {"error": "Malformed JSON payload"})
+            self._send_json(
+                400,
+                {"error": "Malformed JSON payload"},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
+            return
+        if not isinstance(payload, dict):
+            self._send_json(
+                400,
+                {"error": "JSON payload must be an object"},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
             return
 
         signal_type = str(payload.get("signal_type", "")).strip()
         location = str(payload.get("location", "")).strip()
         details = str(payload.get("details", "")).strip()
         if signal_type not in {"missing_site", "civic_action", "complaint", "correction"}:
-            self._send_json(400, {"error": "Invalid signal_type"})
+            self._send_json(400, {"error": "Invalid signal_type"}, cors_origin=cors_origin, no_store=True)
             return
         if not location or len(details) < 10:
-            self._send_json(400, {"error": "Location and at least 10 characters of details are required"})
+            self._send_json(
+                400,
+                {"error": "Location and at least 10 characters of details are required"},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
             return
+
+        raw_fid = payload.get("facility_id")
+        if raw_fid is not None and not isinstance(raw_fid, str):
+            self._send_json(400, {"error": "Invalid facility_id"}, cors_origin=cors_origin, no_store=True)
+            return
+        facility_id = raw_fid.strip()[:120] if isinstance(raw_fid, str) and raw_fid.strip() else None
+
+        raw_lat = payload.get("lat")
+        raw_lng = payload.get("lng")
+        lat: float | None = None
+        lng: float | None = None
+        if raw_lat is not None or raw_lng is not None:
+            lat = _parse_finite_float(raw_lat, -90.0, 90.0)
+            lng = _parse_finite_float(raw_lng, -180.0, 180.0)
+            if lat is None or lng is None:
+                self._send_json(
+                    400,
+                    {"error": "Invalid coordinates: lat must be in [-90, 90] and lng in [-180, 180]"},
+                    cors_origin=cors_origin,
+                    no_store=True,
+                )
+                return
+
+        raw_url = payload.get("source_url")
+        source_url: str | None = None
+        if raw_url is not None and str(raw_url).strip():
+            source_url = sanitize_http_url(raw_url)
+            if source_url is None:
+                self._send_json(
+                    400,
+                    {"error": "Invalid source_url: must be an http:// or https:// URL"},
+                    cors_origin=cors_origin,
+                    no_store=True,
+                )
+                return
 
         now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
         conn = get_db()
@@ -98,21 +307,26 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                 """,
                 (
                     signal_type,
-                    (payload.get("facility_id") or None),
-                    (str(payload.get("facility_name", "")).strip()[:200] or None),
+                    facility_id,
+                    (str(payload.get("facility_name") or "").strip()[:200] or None),
                     location[:250],
-                    (str(payload.get("country", "")).strip()[:4].upper() or None),
-                    (str(payload.get("state", "")).strip()[:60] or None),
-                    payload.get("lat"),
-                    payload.get("lng"),
+                    (str(payload.get("country") or "").strip()[:4].upper() or None),
+                    (str(payload.get("state") or "").strip()[:60] or None),
+                    lat,
+                    lng,
                     details[:4000],
-                    (str(payload.get("source_url", "")).strip()[:500] or None),
-                    (str(payload.get("reporter_role", "")).strip()[:80] or None),
+                    source_url,
+                    (str(payload.get("reporter_role") or "").strip()[:80] or None),
                     now,
                 ),
             )
             conn.commit()
-            self._send_json(201, {"status": "received", "id": cur.lastrowid, "submitted_at": now})
+            self._send_json(
+                201,
+                {"status": "received", "id": cur.lastrowid, "submitted_at": now},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
         finally:
             conn.close()
 
@@ -134,14 +348,20 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/nearby":
-            try:
-                lat = float(params["lat"][0])
-                lng = float(params["lng"][0])
-            except (KeyError, ValueError):
-                self._send_json(400, {"error": "Required numeric query parameters: lat, lng"})
+            lat = _parse_finite_float((params.get("lat") or [None])[0], -90.0, 90.0)
+            lng = _parse_finite_float((params.get("lng") or [None])[0], -180.0, 180.0)
+            if lat is None or lng is None:
+                self._send_json(400, {"error": "Required numeric query parameters: lat [-90, 90], lng [-180, 180]"})
                 return
-            radius = min(500.0, max(1.0, float(params.get("radius", ["50"])[0])))
-            limit = min(100, max(1, int(params.get("limit", ["25"])[0])))
+            radius = _parse_finite_float((params.get("radius") or ["50"])[0], 1.0, 500.0)
+            if radius is None:
+                self._send_json(400, {"error": "Invalid radius parameter: must be a finite number in [1, 500]"})
+                return
+            try:
+                limit = min(100, max(1, int((params.get("limit") or ["25"])[0])))
+            except ValueError:
+                self._send_json(400, {"error": "Invalid limit parameter: must be an integer"})
+                return
 
             # Bounding box prefilter in degrees (~69 mi/deg lat)
             dlat = radius / 68.5
@@ -178,6 +398,9 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
 
         if parsed.path.startswith("/api/facilities/"):
             fid = parsed.path.removeprefix("/api/facilities/").strip()
+            if not fid or len(fid) > 120:
+                self._send_json(400, {"error": "Invalid facility id"})
+                return
             conn = get_db()
             try:
                 row = conn.execute(
@@ -196,8 +419,10 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                     self._send_json(404, {"error": "Facility not found"})
                     return
                 item = dict(row)
-                act_ids = json.loads(item.pop("nearby_action_ids_json") or "[]")
-                sent_ids = json.loads(item.pop("matched_sentiment_ids_json") or "[]")
+                raw_act_ids = json.loads(item.pop("nearby_action_ids_json") or "[]")
+                raw_sent_ids = json.loads(item.pop("matched_sentiment_ids_json") or "[]")
+                act_ids = [x for x in raw_act_ids if isinstance(x, str)][:MAX_IN_CLAUSE_IDS] if isinstance(raw_act_ids, list) else []
+                sent_ids = [x for x in raw_sent_ids if isinstance(x, str)][:MAX_IN_CLAUSE_IDS] if isinstance(raw_sent_ids, list) else []
                 item["top_issues"] = json.loads(item.pop("top_issues_json") or "[]")
                 item["sources"] = json.loads(item.pop("sources_json") or "[]")
                 if act_ids:
@@ -260,10 +485,14 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/sentiment":
-            country_filter = (params.get("country", [""])[0] or "").upper()
-            state_filter = (params.get("state", [""])[0] or "").upper()
-            source_type = (params.get("type", [""])[0] or "").lower()
-            limit = min(100, max(1, int(params.get("limit", ["40"])[0])))
+            country_filter = (params.get("country", [""])[0] or "").strip().upper()[:4]
+            state_filter = (params.get("state", [""])[0] or "").strip().upper()[:16]
+            source_type = (params.get("type", [""])[0] or "").strip().lower()
+            try:
+                limit = min(100, max(1, int((params.get("limit") or ["40"])[0])))
+            except ValueError:
+                self._send_json(400, {"error": "Invalid limit parameter: must be an integer"})
+                return
             conn = get_db()
             try:
                 clauses, args = [], []
@@ -295,9 +524,11 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    host = os.environ.get("ATLAS_API_HOST", "127.0.0.1")
     port = int(os.environ.get("ATLAS_API_PORT", "8000"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), AtlasAPIHandler)
-    print(f"DataCentersInfo API listening on http://localhost:{port}")
+    server = ThreadingHTTPServer((host, port), AtlasAPIHandler)
+    server.daemon_threads = True
+    print(f"DataCentersInfo API listening on http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

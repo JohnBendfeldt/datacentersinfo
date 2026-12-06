@@ -14,12 +14,26 @@ import logging
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+from xml.sax.saxutils import escape as xml_escape
 
 from .config import SITE_DOMAIN
 
 logger = logging.getLogger(__name__)
 
 SITE_URL = f"https://{SITE_DOMAIN}"
+
+
+def _safe_json_ld(data: dict[str, Any]) -> str:
+    """Serialize JSON-LD safely for embedding inside <script type='application/ld+json'>."""
+    raw = json.dumps(data, ensure_ascii=False)
+    return (
+        raw.replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 def slugify(text: str) -> str:
@@ -104,10 +118,10 @@ def _render_shell(
     body_html: str,
     json_ld: dict[str, Any],
 ) -> str:
-    canonical = f"{SITE_URL}{canonical_path}"
-    safe_title = html.escape(title)
-    safe_desc = html.escape(description)
-    ld_str = json.dumps(json_ld, ensure_ascii=False)
+    canonical = html.escape(f"{SITE_URL}{canonical_path}", quote=True)
+    safe_title = html.escape(title, quote=True)
+    safe_desc = html.escape(description, quote=True)
+    ld_str = _safe_json_ld(json_ld)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -202,8 +216,9 @@ def generate_seo_pages(
         color = _cri_color(c["avg_cri"])
         tier_lbl = _cri_label(c["cri_tier"])
         top = _top_sites(facs_by_country.get(c["country"], []))
-        map_link = f"/?country={c['country']}"
-        heat_link = f"/?country={c['country']}&mode=heatmap_diverging"
+        cc_q = quote(str(c["country"]), safe="")
+        map_link = html.escape(f"/?country={cc_q}", quote=True)
+        heat_link = html.escape(f"/?country={cc_q}&mode=heatmap_diverging", quote=True)
 
         policies_html = ""
         if c.get("key_policies"):
@@ -212,7 +227,7 @@ def generate_seo_pages(
 
         rows_html = "".join(
             f"""<tr>
-              <td><a href="/?facility={html.escape(p['id'])}">{html.escape(p['name'])}</a></td>
+              <td><a href="/?facility={html.escape(quote(str(p['id']), safe=''), quote=True)}">{html.escape(p['name'])}</a></td>
               <td>{html.escape(p.get('op') or '—')}</td>
               <td class="hide-sm">{html.escape(p.get('city') or p.get('state') or c['country_name'])}</td>
               <td><span class="pill" style="color:{_cri_color(p['cri'])};background:{_cri_color(p['cri'])}18">CRI {p['cri']:.0f}</span></td>
@@ -281,8 +296,9 @@ def generate_seo_pages(
         color = _cri_color(st["avg_cri"])
         tier_lbl = _cri_label(st["cri_tier"])
         top = _top_sites(facs_by_state.get(st["state"], []))
-        map_link = f"/?country=US&state={st['state']}"
-        heat_link = f"/?country=US&state={st['state']}&mode=heatmap_diverging"
+        st_q = quote(str(st["state"]), safe="")
+        map_link = html.escape(f"/?country=US&state={st_q}", quote=True)
+        heat_link = html.escape(f"/?country=US&state={st_q}&mode=heatmap_diverging", quote=True)
 
         policies_html = ""
         if st.get("key_policies"):
@@ -291,7 +307,7 @@ def generate_seo_pages(
 
         rows_html = "".join(
             f"""<tr>
-              <td><a href="/?facility={html.escape(p['id'])}">{html.escape(p['name'])}</a></td>
+              <td><a href="/?facility={html.escape(quote(str(p['id']), safe=''), quote=True)}">{html.escape(p['name'])}</a></td>
               <td>{html.escape(p.get('op') or '—')}</td>
               <td class="hide-sm">{html.escape(p.get('city') or p.get('cnty') or st['state'])}</td>
               <td><span class="pill" style="color:{_cri_color(p['cri'])};background:{_cri_color(p['cri'])}18">CRI {p['cri']:.0f}</span></td>
@@ -301,7 +317,7 @@ def generate_seo_pages(
 
         body = f"""
         <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / <a href="/regions/united-states/">United States</a> / {html.escape(st['state_name'])}</div>
-        <h1>Data Centers in {html.escape(st['state_name'])} ({st['state']})</h1>
+        <h1>Data Centers in {html.escape(st['state_name'])} ({html.escape(st['state'])})</h1>
         <p class="lead">
           {st['facility_count']:,} mapped data centers and {st['actions_count']:,} local civic actions
           ({st['moratoriums_count']} moratoriums) in {html.escape(st['state_name'])}. Average Community Reception Index:
@@ -409,9 +425,9 @@ def generate_seo_pages(
     pages_written += 1
 
     # 4. sitemap.xml & robots.txt
-    lastmod = str(metadata.get("generated_at", ""))[:10] or "2026-11-28"
+    lastmod = xml_escape(str(metadata.get("generated_at", ""))[:10] or "2026-11-28")
     url_nodes = "\n".join(
-        f"  <url><loc>{loc}</loc><lastmod>{lastmod}</lastmod><priority>{prio}</priority></url>"
+        f"  <url><loc>{xml_escape(loc)}</loc><lastmod>{lastmod}</lastmod><priority>{xml_escape(prio)}</priority></url>"
         for loc, prio in urls_for_sitemap
     )
     sitemap_xml = (

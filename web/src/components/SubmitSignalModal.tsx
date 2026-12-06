@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Copy, ExternalLink, Send, X } from 'lucide-react';
 import type { FacilityFeature } from '../types';
+import { safeExternalUrl } from '../utils/url';
 
 export type SignalType = 'missing_site' | 'civic_action' | 'complaint' | 'correction';
 
@@ -56,7 +57,7 @@ export function SubmitSignalModal({ facility, onClose }: SubmitSignalModalProps)
     lat: coords ? coords[1] : null,
     lng: coords ? coords[0] : null,
     reporter_role: reporterRole,
-    source_url: sourceUrl.trim() || null,
+    source_url: safeExternalUrl(sourceUrl),
     details: details.trim(),
   });
 
@@ -90,6 +91,11 @@ export function SubmitSignalModal({ facility, onClose }: SubmitSignalModalProps)
 
     if (!location.trim() || details.trim().length < 10) {
       setErrorMessage('Please enter a location and at least 10 characters describing the update or source.');
+      return;
+    }
+
+    if (sourceUrl.trim() && !safeExternalUrl(sourceUrl)) {
+      setErrorMessage('Source URL must start with https:// or http://.');
       return;
     }
 

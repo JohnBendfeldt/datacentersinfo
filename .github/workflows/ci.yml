@@ -6,17 +6,22 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   python-pipeline:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install pipeline dependencies
         run: pip install -r pipeline/requirements.txt
-      - name: Run unit & scoring tests
+      - name: Run unit, scoring & security tests
         run: PYTHONPATH=pipeline/src pytest -v pipeline/tests
       - name: Smoke-test offline seed pipeline
         run: PYTHONPATH=pipeline/src python -m atlas_pipeline run --offline-seed-only
@@ -25,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -33,6 +40,12 @@ jobs:
       - name: Install web dependencies
         working-directory: web
         run: npm ci
+      - name: Audit npm dependencies
+        working-directory: web
+        run: npm audit --audit-level=high
+      - name: Lint frontend code
+        working-directory: web
+        run: npm run lint
       - name: Type-check & build production bundle
         working-directory: web
         run: npm run build

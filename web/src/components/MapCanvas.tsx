@@ -77,7 +77,8 @@ function escapeHtml(str: string): string {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 export function MapCanvas({
@@ -627,7 +628,7 @@ export function MapCanvas({
       const loc = latestRef.current.userLocation;
       if (loc) {
         const d = haversineMiles(loc.lat, loc.lng, coords[1], coords[0]);
-        distHtml = `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;">${formatDistance(d, latestRef.current.distanceUnit)} from your address</div>`;
+        distHtml = `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;">${escapeHtml(formatDistance(d, latestRef.current.distanceUnit))} from your address</div>`;
       }
 
       const locLine =

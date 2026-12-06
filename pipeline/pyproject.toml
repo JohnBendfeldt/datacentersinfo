@@ -9,7 +9,7 @@ description = "Centralized U.S. Data Center Atlas & Community Reception Index da
 readme = "../README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "requests>=2.31.0",
+    "requests>=2.33.0",
 ]
 
 [project.optional-dependencies]

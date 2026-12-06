@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from ..config import SEED_DIR, STATE_CENTROIDS
-from ..normalize import normalize_state
+from ..normalize import normalize_state, sanitize_http_url
 from .http_cache import fetch_json
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ def collect_optional_legiscan_bills(*, refresh: bool = False) -> list[dict[str, 
     if not api_key:
         return []
 
-    url = f"https://api.legiscan.com/?key={api_key}&op=getSearch&state=ALL&query={quote_plus('\"data center\"')}"
+    url = f"https://api.legiscan.com/?key={quote_plus(api_key)}&op=getSearch&state=ALL&query={quote_plus('\"data center\"')}"
     payload = fetch_json(url, "legiscan_us_datacenter_bills", refresh=refresh, max_age_hours=24)
     if not payload or payload.get("status") != "OK":
         logger.warning("LegiScan API returned no data")
@@ -66,6 +66,7 @@ def collect_optional_legiscan_bills(*, refresh: bool = False) -> list[dict[str, 
             issues = ["legislation"]
 
         lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35))
+        bill_url = sanitize_http_url(item.get("url")) or "https://legiscan.com/"
         bills.append({
             "id": f"legiscan-{item.get('bill_id')}",
             "jurisdiction": f"{state} Legislature ({bill_num})",
@@ -87,7 +88,7 @@ def collect_optional_legiscan_bills(*, refresh: bool = False) -> list[dict[str, 
             "petition_url": None,
             "petition_signatures": None,
             "summary": f"{bill_num}: {title}",
-            "sources": [{"title": f"LegiScan {bill_num}", "url": item.get("url") or "https://legiscan.com/"}],
+            "sources": [{"title": f"LegiScan {bill_num}", "url": bill_url}],
             "stance_score": stance,
             "data_source": "LegiScan API",
         })
@@ -126,6 +127,7 @@ def collect_optional_openstates_bills(*, refresh: bool = False) -> list[dict[str
             0.50 if any(w in lower for w in ("exemption", "incentive", "credit")) else -0.10
         )
         lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35))
+        os_url = sanitize_http_url(item.get("openstates_url")) or "https://openstates.org/"
         bills.append({
             "id": f"openstates-{item.get('id', ident).replace('/', '-')}",
             "jurisdiction": f"{jur} ({ident})",
@@ -147,7 +149,7 @@ def collect_optional_openstates_bills(*, refresh: bool = False) -> list[dict[str
             "petition_url": None,
             "petition_signatures": None,
             "summary": f"{ident}: {title}",
-            "sources": [{"title": f"OpenStates {ident}", "url": item.get("openstates_url") or "https://openstates.org/"}],
+            "sources": [{"title": f"OpenStates {ident}", "url": os_url}],
             "stance_score": stance,
             "data_source": "OpenStates API",
         })
