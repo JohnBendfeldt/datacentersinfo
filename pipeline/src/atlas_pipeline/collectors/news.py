@@ -12,8 +12,9 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from ..config import STATE_CENTROIDS, US_STATES
+from ..normalize import sanitize_http_url
 from ..sentiment import classify_text
-from .http_cache import fetch_text
+from .http_cache import fetch_text, safe_parse_xml
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +108,7 @@ def collect_local_news(*, refresh: bool = False, max_per_query: int = 7) -> list
         if not xml_text:
             continue
         try:
-            root = ET.fromstring(xml_text)
+            root = safe_parse_xml(xml_text)
         except ET.ParseError:
             continue
 
@@ -116,7 +117,7 @@ def collect_local_news(*, refresh: bool = False, max_per_query: int = 7) -> list
             if count >= max_per_query:
                 break
             raw_title = (elem.findtext("title") or "").strip()
-            link = (elem.findtext("link") or "").strip()
+            link = sanitize_http_url(elem.findtext("link"))
             pub_date = _parse_rfc2822_date(elem.findtext("pubDate"))
             if not raw_title or not link:
                 continue

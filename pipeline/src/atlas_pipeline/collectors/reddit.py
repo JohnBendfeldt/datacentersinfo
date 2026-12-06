@@ -16,8 +16,9 @@ from urllib.parse import quote_plus
 import requests
 
 from ..config import GLOBAL_SUBREDDITS, STATE_CENTROIDS, STATE_SUBREDDITS, US_STATES, USER_AGENT
+from ..normalize import sanitize_http_url
 from ..sentiment import classify_text
-from .http_cache import _cache_path, fetch_json, fetch_text
+from .http_cache import _cache_path, fetch_json, fetch_text, safe_parse_xml
 
 logger = logging.getLogger(__name__)
 
@@ -139,13 +140,19 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
                     continue
                 score, label, topics = classify_text(title, body)
                 lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35)) if (country == "US" and state) else (None, None)
+                permalink = str(post.get("permalink") or "")
+                oauth_url = (
+                    sanitize_http_url(f"https://www.reddit.com{permalink}")
+                    if permalink.startswith("/")
+                    else None
+                ) or f"https://www.reddit.com/r/{sub}"
                 items.append({
                     "id": _make_id("reddit", str(post.get("id") or title)),
                     "source_type": "reddit",
                     "source_name": f"r/{sub}",
                     "title": title[:220],
                     "snippet": body[:320] if body else None,
-                    "url": f"https://www.reddit.com{post.get('permalink', '')}",
+                    "url": oauth_url,
                     "published_at": _iso_from_epoch(post.get("created_utc")),
                     "country": country,
                     "state": state,
@@ -193,12 +200,13 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 body = ""
             if not title or not DC_RELEVANCE_RE.search(f"{title} {body}"):
                 continue
-            permalink = post.get("permalink") or ""
-            post_url = (
+            permalink = str(post.get("permalink") or "")
+            raw_post_url = (
                 f"https://www.reddit.com{permalink}"
                 if permalink.startswith("/")
-                else (post.get("url") or f"https://www.reddit.com/r/{sub}")
+                else str(post.get("url") or f"https://www.reddit.com/r/{sub}")
             )
+            post_url = sanitize_http_url(raw_post_url) or f"https://www.reddit.com/r/{sub}"
             if post_url in seen_urls:
                 continue
             seen_urls.add(post_url)
@@ -254,13 +262,13 @@ def _collect_indexed_reddit_rss(*, refresh: bool = False) -> list[dict[str, Any]
         if not xml_text:
             continue
         try:
-            root = ET.fromstring(xml_text)
+            root = safe_parse_xml(xml_text)
         except ET.ParseError:
             continue
 
         for elem in root.findall(".//item")[:25]:
             raw_title = (elem.findtext("title") or "").strip()
-            link = (elem.findtext("link") or "").strip()
+            link = sanitize_http_url(elem.findtext("link"))
             pub_date = _parse_rfc2822_date(elem.findtext("pubDate"))
             if not raw_title or not link:
                 continue

@@ -6,7 +6,7 @@ import logging
 import re
 from typing import Any
 
-from ..normalize import RawFacility, is_valid_us_coord, normalize_operator, normalize_state
+from ..normalize import RawFacility, is_valid_us_coord, normalize_operator, normalize_state, sanitize_http_url
 from .http_cache import fetch_json
 
 logger = logging.getLogger(__name__)
@@ -116,12 +116,16 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
         norm_sources: list[dict[str, str]] = []
         for s in sources:
             if isinstance(s, str):
-                norm_sources.append({"title": "Primary source", "url": s})
+                clean_s_url = sanitize_http_url(s)
+                if clean_s_url:
+                    norm_sources.append({"title": "Primary source", "url": clean_s_url})
             elif isinstance(s, dict) and s.get("url"):
-                norm_sources.append({
-                    "title": str(s.get("title") or s.get("outlet") or s.get("publisher") or "Source")[:120],
-                    "url": str(s["url"]),
-                })
+                clean_s_url = sanitize_http_url(str(s["url"]))
+                if clean_s_url:
+                    norm_sources.append({
+                        "title": str(s.get("title") or s.get("outlet") or s.get("publisher") or "Source")[:120],
+                        "url": clean_s_url,
+                    })
 
         company = row.get("hyperscaler") or row.get("company")
         if isinstance(company, list):
@@ -168,7 +172,7 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
             "megawatts": mw,
             "investment_million_usd": inv,
             "opposition_groups": opp_groups,
-            "petition_url": row.get("petition_url"),
+            "petition_url": sanitize_http_url(row.get("petition_url")),
             "petition_signatures": sigs,
             "summary": row.get("summary"),
             "sources": norm_sources[:6],

@@ -22,6 +22,7 @@ import {
   getCriColor,
 } from '../utils/cri';
 import { formatDistance, haversineMiles } from '../utils/geo';
+import { safeExternalUrl } from '../utils/url';
 
 interface FacilityDrawerProps {
   facility: FacilityFeature;
@@ -345,17 +346,20 @@ export function FacilityDrawer({
                   </div>
                 )}
                 {act.summary && <p className="evidence-summary">{act.summary}</p>}
-                {act.sources[0]?.url && (
-                  <a
-                    href={act.sources[0].url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="evidence-link"
-                  >
-                    <span>{act.sources[0].title || 'Primary filing / news source'}</span>
-                    <ExternalLink size={11} />
-                  </a>
-                )}
+                {(() => {
+                  const actUrl = safeExternalUrl(act.sources[0]?.url);
+                  return actUrl ? (
+                    <a
+                      href={actUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="evidence-link"
+                    >
+                      <span>{act.sources[0].title || 'Primary filing / news source'}</span>
+                      <ExternalLink size={11} />
+                    </a>
+                  ) : null;
+                })()}
               </div>
             );
           })
@@ -427,17 +431,20 @@ export function FacilityDrawer({
                   ))}
                 </ul>
               )}
-              {countrySummary.policy_sources[0] && (
-                <a
-                  href={countrySummary.policy_sources[0]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="evidence-link"
-                >
-                  <span>National regulatory / policy source</span>
-                  <ExternalLink size={11} />
-                </a>
-              )}
+              {(() => {
+                const policyUrl = safeExternalUrl(countrySummary.policy_sources[0]);
+                return policyUrl ? (
+                  <a
+                    href={policyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="evidence-link"
+                  >
+                    <span>National regulatory / policy source</span>
+                    <ExternalLink size={11} />
+                  </a>
+                ) : null;
+              })()}
             </div>
           </>
         ) : null}
@@ -482,15 +489,20 @@ export function FacilityDrawer({
                 </span>
               </div>
               <p className="evidence-summary">{poll.question_summary}</p>
-              <a
-                href={poll.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="evidence-link"
-              >
-                <span>View original poll release</span>
-                <ExternalLink size={11} />
-              </a>
+              {(() => {
+                const pollUrl = safeExternalUrl(poll.url);
+                return pollUrl ? (
+                  <a
+                    href={pollUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="evidence-link"
+                  >
+                    <span>View original poll release</span>
+                    <ExternalLink size={11} />
+                  </a>
+                ) : null;
+              })()}
             </div>
           </>
         )}
@@ -513,6 +525,7 @@ export function FacilityDrawer({
                 : item.sentiment_label === 'welcoming'
                   ? 'var(--wel-strong)'
                   : 'var(--mid-neutral)';
+            const itemUrl = safeExternalUrl(item.url);
             return (
               <div key={item.id} className="evidence-item">
                 <div className="evidence-top">
@@ -528,15 +541,17 @@ export function FacilityDrawer({
                 {item.snippet && (
                   <p className="evidence-summary">{item.snippet.slice(0, 160)}…</p>
                 )}
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="evidence-link"
-                >
-                  <span>Open source thread / article</span>
-                  <ExternalLink size={11} />
-                </a>
+                {itemUrl && (
+                  <a
+                    href={itemUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="evidence-link"
+                  >
+                    <span>Open source thread / article</span>
+                    <ExternalLink size={11} />
+                  </a>
+                )}
               </div>
             );
           })
@@ -546,32 +561,42 @@ export function FacilityDrawer({
         <h3 className="section-heading">Centralized Location Provenance</h3>
         <div className="evidence-item">
           <div className="tag-cloud" style={{ marginBottom: 8 }}>
-            {p.srcs.map((s) => (
-              <a
-                key={`${s.source}-${s.source_id}`}
-                href={s.url || '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="issue-tag"
-                style={{ textDecoration: 'none' }}
-              >
-                {formatSourceName(s.source)}
-              </a>
-            ))}
+            {p.srcs.map((s) => {
+              const srcUrl = safeExternalUrl(s.url);
+              return srcUrl ? (
+                <a
+                  key={`${s.source}-${s.source_id}`}
+                  href={srcUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="issue-tag"
+                  style={{ textDecoration: 'none' }}
+                >
+                  {formatSourceName(s.source)}
+                </a>
+              ) : (
+                <span key={`${s.source}-${s.source_id}`} className="issue-tag">
+                  {formatSourceName(s.source)}
+                </span>
+              );
+            })}
           </div>
-          {p.web && (
-            <div style={{ marginBottom: 8 }}>
-              <a
-                href={p.web}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="evidence-link"
-              >
-                <span>Operator website</span>
-                <ExternalLink size={11} />
-              </a>
-            </div>
-          )}
+          {(() => {
+            const webUrl = safeExternalUrl(p.web);
+            return webUrl ? (
+              <div style={{ marginBottom: 8 }}>
+                <a
+                  href={webUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="evidence-link"
+                >
+                  <span>Operator website</span>
+                  <ExternalLink size={11} />
+                </a>
+              </div>
+            ) : null;
+          })()}
           <button
             id="btn-drawer-report-signal"
             type="button"
