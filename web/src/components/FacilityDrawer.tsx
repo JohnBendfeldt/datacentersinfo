@@ -70,7 +70,7 @@ export function FacilityDrawer({
     .filter((s): s is SentimentItem => Boolean(s));
 
   const poll = p.pollId ? pollsById[p.pollId] : isUS ? stateSummary?.state_poll || null : null;
-  const hasDirectPoll = p.pScope === 'state' || p.pScope === 'country';
+  const hasDirectPoll = p.pScope === 'state' || (!isUS && p.pScope === 'country');
 
   const pollDetail =
     p.pScope === 'state'

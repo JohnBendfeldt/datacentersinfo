@@ -98,3 +98,72 @@ def test_api_nearby_countries_and_health(tmp_path: Path, monkeypatch):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_api_states_excludes_foreign_state_code_collisions(tmp_path: Path, monkeypatch):
+    db_path = tmp_path / "states_collision.sqlite"
+    conn = init_db(db_path, reset=True)
+    now = utc_now_iso()
+    conn.execute(
+        "INSERT INTO state_policies VALUES ('SC', 'South Carolina', 'active_with_guardrails', 1, 58.0, 'Summary', '[]', '[]', ?)",
+        (now,),
+    )
+    # 1 US facility in South Carolina (SC)
+    conn.execute(
+        """
+        INSERT INTO facilities VALUES (
+            'us-sc-1', 'Google Berkeley SC', 'Google', 'operating', 'hyperscale',
+            NULL, 'Moncks Corner', 'Berkeley County', 'SC', 'US', 'United States',
+            'North America', '29461', 33.0642, -80.0445, 559, NULL, NULL, 4500, NULL, NULL,
+            NULL, 1, 'test', '[]', ?, ?
+        )
+        """,
+        (now, now),
+    )
+    conn.execute(
+        """
+        INSERT INTO cri_scores VALUES (
+            'us-sc-1', 60.0, 'leaning_welcoming', 65.0, 58.0, 45.0, 60.0, 0.7, 'medium',
+            0, 0, 0, 1, 'country', NULL, '[]', '[]', '[]', ?
+        )
+        """,
+        (now,),
+    )
+    # 1 Brazilian facility in Santa Catarina (also state='SC'!)
+    conn.execute(
+        """
+        INSERT INTO facilities VALUES (
+            'br-sc-1', 'Florianopolis DC', 'TestBR', 'operating', 'colocation',
+            NULL, 'Florianopolis', NULL, 'SC', 'BR', 'Brazil',
+            'Latin America', NULL, -27.5954, -48.5480, NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, 1, 'test', '[]', ?, ?
+        )
+        """,
+        (now, now),
+    )
+    conn.execute(
+        """
+        INSERT INTO cri_scores VALUES (
+            'br-sc-1', 75.0, 'strongly_welcoming', 78.0, 72.0, 55.0, 72.0, 0.6, 'medium',
+            0, 0, 0, 0, 'global', NULL, '[]', '[]', '[]', ?
+        )
+        """,
+        (now,),
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(api_server, "DB_PATH", db_path)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), api_server.AtlasAPIHandler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        data = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/states", timeout=5).read())
+        sc = next(row for row in data["states"] if row["state"] == "SC")
+        assert sc["facility_count"] == 1
+        assert sc["avg_cri"] == 60.0
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+

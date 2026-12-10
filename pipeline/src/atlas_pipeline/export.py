@@ -347,6 +347,12 @@ def export_artifacts(conn: sqlite3.Connection, copy_to_web: bool = True) -> dict
 
     # 7. Export metadata.json
     avg_global_cri = round(sum(f["properties"]["cri"] for f in fac_features) / max(1, len(fac_features)), 1)
+    us_features = [f for f in fac_features if f["properties"]["cc"] == "US"]
+    avg_us_cri = (
+        round(sum(f["properties"]["cri"] for f in us_features) / len(us_features), 1)
+        if us_features
+        else avg_global_cri
+    )
     metadata = {
         "site": SITE_DOMAIN,
         "scope": "global",
@@ -365,7 +371,7 @@ def export_artifacts(conn: sqlite3.Connection, copy_to_web: bool = True) -> dict
             "news_articles": sum(1 for s in sentiment_list if s["source_type"] == "news"),
         },
         "global_avg_cri": avg_global_cri,
-        "national_avg_cri": avg_global_cri,
+        "national_avg_cri": avg_us_cri,
         "tier_distribution": dict(tier_counts),
         "status_distribution": dict(status_counts),
     }

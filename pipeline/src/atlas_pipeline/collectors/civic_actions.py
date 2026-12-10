@@ -182,9 +182,26 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
 
         # Synthesize a proposed/cancelled facility if this local record describes a concrete site
         proj_name = (row.get("project_name") or "").strip()
-        if scope == "local" and state != "US" and lat is not None and lng is not None and (proj_name or (operator and (mw or inv))):
-            display_name = proj_name or f"{operator} {row.get('jurisdiction', '')} Campus".strip()
-            if not re.search(r"\b(moratorium|ordinance|text amendment|zoning|rate case|resolution)\b", display_name, re.I):
+        raw_jur = str(row.get("jurisdiction") or "").strip()
+        clean_jur = re.sub(r"\s*\([^)]*\)", "", raw_jur).strip(" ,;-")
+        if (
+            scope == "local"
+            and state != "US"
+            and lat is not None
+            and lng is not None
+            and (proj_name or (operator and (mw or inv)))
+            and " vs. " not in raw_jur.lower()
+        ):
+            display_name = proj_name or f"{operator} {clean_jur} Campus".strip()
+            non_facility_re = re.compile(
+                r"\b(moratorium|ordinance|text\s+amendment|curative\s+amendment|zoning|rate\s+case|resolution|"
+                r"pipeline|substation|transmission|power\s+plant|gas\s+plant|gas\s+turbine|water\s+line|"
+                r"wastewater|lawsuit|litigation|town\s+hall|site\s+marketer|opposition|withdrawal|"
+                r"referendum|ballot|dispute|hearing|protest)\b",
+                re.I,
+            )
+            if not non_facility_re.search(display_name) and not non_facility_re.search(raw_jur):
+                city_val = clean_jur if clean_jur and "county" not in clean_jur.lower() else None
                 project_facilities.append(
                     RawFacility(
                         source="datacentertracker",
@@ -194,7 +211,7 @@ def collect_civic_actions(*, refresh: bool = False) -> tuple[list[dict[str, Any]
                         country="US",
                         state=state,
                         county=row.get("county"),
-                        city=row.get("jurisdiction") if "county" not in str(row.get("jurisdiction") or "").lower() else None,
+                        city=city_val,
                         lat=lat,
                         lng=lng,
                         status=_infer_project_status(row),
