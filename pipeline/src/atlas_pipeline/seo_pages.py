@@ -12,6 +12,7 @@ import html
 import json
 import logging
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -37,7 +38,8 @@ def _safe_json_ld(data: dict[str, Any]) -> str:
 
 
 def slugify(text: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
     return slug or "region"
 
 
@@ -315,6 +317,15 @@ def generate_seo_pages(
             for p in top
         )
 
+        tax_status = (
+            "Paused"
+            if st.get("sales_tax_exemption") and st.get("incentive_status") == "paused_or_repealed"
+            else "Moratorium"
+            if st.get("sales_tax_exemption") and st.get("incentive_status") == "none_or_moratorium"
+            else "Yes"
+            if st.get("sales_tax_exemption")
+            else "No"
+        )
         body = f"""
         <div class="crumb"><a href="/">Map</a> / <a href="/regions/">Regions</a> / <a href="/regions/united-states/">United States</a> / {html.escape(st['state_name'])}</div>
         <h1>Data Centers in {html.escape(st['state_name'])} ({html.escape(st['state'])})</h1>
@@ -331,7 +342,7 @@ def generate_seo_pages(
           <div class="metric"><div class="metric-val">{st['facility_count']:,}</div><div class="metric-lbl">Tracked Facilities</div></div>
           <div class="metric"><div class="metric-val" style="color:{color}">{st['avg_cri']:.1f}</div><div class="metric-lbl">Avg CRI ({tier_lbl})</div></div>
           <div class="metric"><div class="metric-val">{st['actions_count']:,}</div><div class="metric-lbl">Local Civic Actions</div></div>
-          <div class="metric"><div class="metric-val">{'Yes' if st.get('sales_tax_exemption') else 'No'}</div><div class="metric-lbl">Sales Tax Exemption</div></div>
+          <div class="metric"><div class="metric-val">{tax_status}</div><div class="metric-lbl">Sales Tax Exemption</div></div>
         </div>
         <section class="card">
           <h2>{html.escape(st['state_name'])} Legislation &amp; Tax Policy</h2>

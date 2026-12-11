@@ -194,4 +194,121 @@ def test_global_deduplication_and_null_island_rejection():
     assert jp.region == "Asia-Pacific"
 
 
+def test_country_bounds_rejects_wrong_continent_geocodes():
+    raw = [
+        RawFacility(
+            source="atlas_map",
+            source_id="bad-gb-phx",
+            name="UK Misplaced in Phoenix",
+            operator="TestCo",
+            country="GB",
+            state="",
+            lat=33.45,
+            lng=-112.07,
+            priority=62,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="bad-mx-it",
+            name="Mexico Misplaced in Italy",
+            operator="TestCo",
+            country="MX",
+            state="",
+            lat=40.85,
+            lng=14.27,
+            priority=62,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="bad-co-ca",
+            name="Colombia Misplaced in British Columbia",
+            operator="TestCo",
+            country="CO",
+            state="",
+            lat=56.97,
+            lng=-122.10,
+            priority=62,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="good-fr-reunion",
+            name="Reunion Subsea Hub",
+            operator="Orange",
+            country="FR",
+            state="La Réunion",
+            lat=-20.88,
+            lng=55.45,
+            priority=62,
+        ),
+        RawFacility(
+            source="peeringdb",
+            source_id="good-mx-qro",
+            name="Equinix MX2 Queretaro",
+            operator="Equinix",
+            country="MX",
+            state="Querétaro",
+            lat=20.59,
+            lng=-100.39,
+            priority=82,
+        ),
+    ]
+    merged = deduplicate_facilities(raw)
+    assert len(merged) == 2
+    assert {f.country for f in merged} == {"FR", "MX"}
+
+
+def test_landmark_dedup_preserves_curated_status_and_specs():
+    raw = [
+        RawFacility(
+            source="landmark",
+            source_id="landmark-project-blue-tucson-az",
+            name="Project Blue Tucson Campus",
+            operator="Beale Infrastructure / Amazon",
+            country="US",
+            state="AZ",
+            city="Tucson",
+            lat=32.0928,
+            lng=-110.7712,
+            status="under_construction",
+            power_mw=286.0,
+            investment_million_usd=3600.0,
+            priority=100,
+        ),
+        RawFacility(
+            source="atlas_map",
+            source_id="atlas-pb",
+            name="Project Blue Data Center",
+            operator="Beale Infrastructure",
+            country="US",
+            state="AZ",
+            city="Tucson",
+            lat=32.1180,  # ~1.9 miles away
+            lng=-110.7800,
+            status="operating",
+            power_mw=600.0,
+            priority=62,
+        ),
+        RawFacility(
+            source="im3_atlas",
+            source_id="im3-unrelated",
+            name="DirecTV Tucson Facility",
+            operator="DirecTV",
+            country="US",
+            state="AZ",
+            city="Tucson",
+            lat=32.1020,  # ~0.9 miles away, unrelated operator/name
+            lng=-110.7750,
+            status="operating",
+            priority=72,
+        ),
+    ]
+    merged = deduplicate_facilities(raw)
+    assert len(merged) == 2
+    pb = next(f for f in merged if f.id == "landmark-project-blue-tucson-az")
+    assert pb.status == "under_construction"
+    assert pb.power_mw == 286.0
+    assert len(pb.sources) == 2
+
+
+
 

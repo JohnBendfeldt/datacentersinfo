@@ -57,14 +57,15 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             </li>
             <li>
               <strong>Public Opinion Polling (20%):</strong> 2025–2026 international, European, national, and U.S.
-              state surveys (Pew Global 25-nation AI survey, UK Telehouse, Savanta/Beyond Fossil Fuels EU poll, CBS
-              2026 National Exit Poll, Gallup, Annenberg, Change Research, Economist/YouGov, UT Texas, WaPo/Schar,
-              Virginia LCV/PPP, Marquette, CSG). Regional or global baselines are labeled clearly and down-weighted to
-              12%.
+              state surveys (Pew Global 25-nation AI survey, Irish Times/Ipsos B&amp;A, DemosAU Australia, UK
+              Telehouse, Savanta/Beyond Fossil Fuels EU poll, CBS 2026 National Exit Poll, Gallup, Annenberg, Change
+              Research, Economist/YouGov, UVA NSI, Heatmap Pro/Embold, UT Texas, WaPo/Schar, Virginia LCV/PPP,
+              Marquette WI, DRCC MI). National U.S., regional, or global fallbacks are labeled clearly and
+              down-weighted to 12%.
             </li>
             <li>
-              <strong>Public Sentiment: Reddit, Complaints &amp; News (20%):</strong> Automated collection across 45+
-              U.S. and international subreddits and 40 global news markets, scored with open keyword rules covering
+              <strong>Public Sentiment: Reddit, Complaints &amp; News (20%):</strong> Automated collection across 48
+              U.S. and international subreddits and 44 global news markets, scored with open keyword rules covering
               power bills, water use, noise, land use, transparency, and local investment.
             </li>
           </ul>

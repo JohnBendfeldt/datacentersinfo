@@ -193,7 +193,7 @@
     "id": "landmark-pt-startcampus-sines",
     "name": "Start Campus SINES DC (1.2 GW Ocean-Cooled)",
     "operator": "Start Campus",
-    "status": "under_construction",
+    "status": "operating",
     "facility_type": "hyperscale",
     "address": "ZILS Industrial Zone",
     "city": "Sines",

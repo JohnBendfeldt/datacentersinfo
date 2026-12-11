@@ -905,7 +905,15 @@ export function Sidebar({
                             {st.facility_count} sites · {st.actions_count} civic actions
                             {st.moratoriums_count > 0 ? ` (${st.moratoriums_count} moratoriums)` : ''}
                           </span>
-                          <span>{st.sales_tax_exemption ? 'Tax Exempt' : 'No Tax Break'}</span>
+                          <span>
+                            {st.sales_tax_exemption
+                              ? st.incentive_status === 'paused_or_repealed'
+                                ? 'Tax Break Paused'
+                                : st.incentive_status === 'none_or_moratorium'
+                                  ? 'Moratorium Active'
+                                  : 'Tax Exempt'
+                              : 'No Tax Break'}
+                          </span>
                         </div>
                         <div className="mini-split-bar" title="Resistant / Mixed / Welcoming site split">
                           <div style={{ width: `${rPct}%`, background: 'var(--res-strong)' }} />

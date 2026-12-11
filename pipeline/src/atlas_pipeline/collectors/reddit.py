@@ -9,7 +9,7 @@ import os
 import re
 import time
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote_plus
 
@@ -25,6 +25,14 @@ logger = logging.getLogger(__name__)
 ARCTIC_SHIFT_SEARCH_URL = "https://arctic-shift.photon-reddit.com/api/posts/search"
 DC_RELEVANCE_RE = re.compile(
     r"\b(data\s*cent(?:er|re)s?|hyperscale|server\s*farm|stargate|colossus|digital\s*gateway)\b",
+    re.I,
+)
+
+_US_STATES_BY_LENGTH: list[tuple[str, str]] = sorted(
+    US_STATES.items(), key=lambda kv: len(kv[1]), reverse=True
+)
+_NON_WA_STATE_RE = re.compile(
+    r"\bwashington(?:\s+(?:county|township|borough|parish|post|examiner|times|d\.?c\.?|metro)|,\s*d\.?c\.?)\b|\bgeorge\s+washington\b",
     re.I,
 )
 
@@ -45,11 +53,13 @@ GLOBAL_KEYWORDS_TO_COUNTRY: dict[str, tuple[str, str | None]] = {
     "germany": ("DE", None), "frankfurt": ("DE", "Frankfurt"),
     "france": ("FR", None), "paris": ("FR", "Paris"), "marseille": ("FR", "Marseille"),
     "spain": ("ES", None), "madrid": ("ES", "Madrid"), "aragon": ("ES", "Aragón"),
+    "sweden": ("SE", None), "norway": ("NO", None), "finland": ("FI", None), "denmark": ("DK", None),
     "canada": ("CA", None), "quebec": ("CA", "Quebec"), "alberta": ("CA", "Alberta"), "toronto": ("CA", "Toronto"),
     "australia": ("AU", None), "sydney": ("AU", "Sydney"), "melbourne": ("AU", "Melbourne"),
     "singapore": ("SG", "Singapore"), "malaysia": ("MY", None), "johor": ("MY", "Johor"),
     "japan": ("JP", None), "tokyo": ("JP", "Tokyo"), "india": ("IN", None), "mumbai": ("IN", "Mumbai"),
     "brazil": ("BR", None), "chile": ("CL", "Santiago"), "uruguay": ("UY", None), "mexico": ("MX", None),
+    "querétaro": ("MX", "Querétaro"), "queretaro": ("MX", "Querétaro"),
     "europe": ("EU", None),
 }
 
@@ -82,8 +92,10 @@ def _infer_location(text: str, default_country: str = "US", default_state: str |
     for city_kw, st in CITY_TO_STATE.items():
         if re.search(rf"\b{re.escape(city_kw)}\b", lower):
             return "US", st, city_kw.title() if len(city_kw) > 3 else None
-    for code, name in US_STATES.items():
-        if re.search(rf"\b{re.escape(name.lower())}\b", lower):
+    masked = _NON_WA_STATE_RE.sub(" ", lower)
+    for code, name in _US_STATES_BY_LENGTH:
+        target = masked if code == "WA" else lower
+        if re.search(rf"\b{re.escape(name.lower())}\b", target):
             return "US", code, None
     return default_country, default_state, None
 
@@ -174,22 +186,38 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
     items: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
     consecutive_failures = 0
+    # Rolling 90-day title-search window avoids Arctic Shift full-text Postgres timeouts
+    after_date = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
 
     for sub, country, state, city in _all_subreddit_targets():
         cache_key = f"arctic_reddit_{sub}"
         is_cached = (not refresh) and _cache_path(cache_key, suffix=".json").exists()
-        if not is_cached and consecutive_failures >= 3:
+        if not is_cached and consecutive_failures >= 10:
             continue
 
-        query_term = "data centre" if country in ("IE", "GB", "AU", "SG") else "data center"
-        url = (
-            f"{ARCTIC_SHIFT_SEARCH_URL}?subreddit={quote_plus(sub)}"
-            f"&query={quote_plus(query_term)}&after=2025-01-01&limit={limit_per_sub}"
+        if sub.lower() == "datacenter":
+            # Dedicated data-center subreddit: fetch recent posts directly (fast indexed scan)
+            url = f"{ARCTIC_SHIFT_SEARCH_URL}?subreddit={quote_plus(sub)}&limit=30&sort=desc"
+        else:
+            query_term = "data centre" if country in ("IE", "GB", "AU", "SG") else "data center"
+            url = (
+                f"{ARCTIC_SHIFT_SEARCH_URL}?subreddit={quote_plus(sub)}"
+                f"&title={quote_plus(query_term)}&after={after_date}&limit={limit_per_sub}&sort=desc"
+            )
+        payload = fetch_json(
+            url,
+            cache_key,
+            refresh=refresh,
+            max_age_hours=72,
+            timeout=15,
+            retries=3,
+            retry_statuses=(422, 429, 500, 502, 503, 504),
+            backoff_base=2.0,
         )
-        payload = fetch_json(url, cache_key, refresh=refresh, max_age_hours=72, timeout=12)
         if not payload or not isinstance(payload.get("data"), list):
             if not is_cached:
                 consecutive_failures += 1
+                time.sleep(1.2)
             continue
 
         consecutive_failures = 0
@@ -211,8 +239,17 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 continue
             seen_urls.add(post_url)
 
+            item_country, item_state, item_city = (
+                _infer_location(f"{title} {body[:250]}", default_country=country, default_state=state)
+                if sub.lower() == "datacenter"
+                else (country, state, city)
+            )
             score, label, topics = classify_text(title, body[:500])
-            lat, lng = STATE_CENTROIDS.get(state, (39.5, -98.35)) if (country == "US" and state) else (None, None)
+            lat, lng = (
+                STATE_CENTROIDS.get(item_state, (39.5, -98.35))
+                if (item_country == "US" and item_state)
+                else (None, None)
+            )
             engagement = max(0, int(post.get("score") or 0)) + max(0, int(post.get("num_comments") or 0))
 
             items.append({
@@ -223,9 +260,9 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 "snippet": body[:320] if body else None,
                 "url": post_url,
                 "published_at": _iso_from_epoch(post.get("created_utc")),
-                "country": country,
-                "state": state,
-                "city_or_county": city,
+                "country": item_country,
+                "state": item_state,
+                "city_or_county": item_city,
                 "lat": lat,
                 "lng": lng,
                 "engagement": engagement,
@@ -234,7 +271,7 @@ def _collect_arctic_shift(*, refresh: bool = False, limit_per_sub: int = 8) -> l
                 "topics": topics,
             })
         if not is_cached:
-            time.sleep(0.5)
+            time.sleep(0.9)
 
     logger.info("Collected %d global Reddit discussions via Arctic Shift archive", len(items))
     return items

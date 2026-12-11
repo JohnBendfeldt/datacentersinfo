@@ -86,6 +86,16 @@ def _cache_path(cache_key: str, suffix: str = ".json") -> Path:
     return RAW_DIR / f"{stem}_{safe}{suffix}"
 
 
+def _parse_retry_after(resp: requests.Response, default_wait: float) -> float:
+    raw = resp.headers.get("Retry-After") or resp.headers.get("retry-after")
+    if raw:
+        try:
+            return max(0.5, min(20.0, float(raw.strip())))
+        except ValueError:
+            pass
+    return default_wait
+
+
 def fetch_text(
     url: str,
     cache_key: str,
@@ -95,6 +105,9 @@ def fetch_text(
     timeout: int = 30,
     headers: dict[str, str] | None = None,
     suffix: str = ".txt",
+    retries: int = 3,
+    retry_statuses: tuple[int, ...] = (429, 500, 502, 503, 504),
+    backoff_base: float = 1.5,
 ) -> str | None:
     parsed = urlparse(url)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
@@ -112,7 +125,9 @@ def fetch_text(
         req_headers.update(headers)
 
     safe_url = redact_url(url)
-    for attempt in range(2):
+    max_attempts = max(1, retries)
+    for attempt in range(max_attempts):
+        wait_seconds = backoff_base * (2 ** attempt)
         try:
             with requests.get(url, headers=req_headers, timeout=timeout, stream=True) as resp:
                 if resp.status_code == 200:
@@ -133,12 +148,29 @@ def fetch_text(
                         path.write_text(text, encoding="utf-8")
                         return text
                 else:
-                    logger.warning("HTTP %s fetching %s", resp.status_code, safe_url)
-                    if resp.status_code in (400, 401, 403, 404, 422, 429):
+                    logger.warning(
+                        "HTTP %s fetching %s (attempt %d/%d)",
+                        resp.status_code,
+                        safe_url,
+                        attempt + 1,
+                        max_attempts,
+                    )
+                    if resp.status_code in retry_statuses and attempt + 1 < max_attempts:
+                        wait_seconds = _parse_retry_after(resp, wait_seconds)
+                    else:
                         break
         except requests.RequestException as exc:
-            logger.warning("Request error (attempt %d) for %s: %s", attempt + 1, safe_url, _redact_text(str(exc)))
-        time.sleep(1.0)
+            logger.warning(
+                "Request error (attempt %d/%d) for %s: %s",
+                attempt + 1,
+                max_attempts,
+                safe_url,
+                _redact_text(str(exc)),
+            )
+            if attempt + 1 >= max_attempts:
+                break
+        if attempt + 1 < max_attempts:
+            time.sleep(wait_seconds)
 
     if path.exists():
         logger.info("Falling back to cached copy for %s", cache_key)
@@ -154,6 +186,9 @@ def fetch_json(
     max_age_hours: float = 24.0,
     timeout: int = 30,
     headers: dict[str, str] | None = None,
+    retries: int = 3,
+    retry_statuses: tuple[int, ...] = (429, 500, 502, 503, 504),
+    backoff_base: float = 1.5,
 ) -> Any | None:
     text = fetch_text(
         url,
@@ -163,6 +198,9 @@ def fetch_json(
         timeout=timeout,
         headers=headers,
         suffix=".json",
+        retries=retries,
+        retry_statuses=retry_statuses,
+        backoff_base=backoff_base,
     )
     if not text:
         return None

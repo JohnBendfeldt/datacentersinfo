@@ -1,7 +1,7 @@
 [
   {
-    "id": "landmark-colossus-2-memphis",
-    "name": "Colossus / Colossus 2 AI Supercomputer Campus",
+    "id": "landmark-colossus-1-memphis",
+    "name": "xAI Colossus 1 AI Supercomputer Campus",
     "operator": "xAI / SpaceX",
     "status": "operating",
     "facility_type": "hyperscale",
@@ -12,10 +12,28 @@
     "zip_code": "38109",
     "lat": 35.0615,
     "lng": -90.1544,
-    "power_mw": 1836,
+    "power_mw": 300,
+    "investment_million_usd": 4000,
+    "website": "https://x.ai",
+    "source_url": "https://x.ai"
+  },
+  {
+    "id": "landmark-colossus-2-memphis",
+    "name": "xAI Colossus 2 AI Supercomputer Campus",
+    "operator": "xAI / SpaceX",
+    "status": "operating",
+    "facility_type": "hyperscale",
+    "address": "5420 Tulane Rd",
+    "city": "Memphis",
+    "county": "Shelby County",
+    "state": "TN",
+    "zip_code": "38109",
+    "lat": 34.999488,
+    "lng": -90.042976,
+    "power_mw": 1500,
     "investment_million_usd": 12000,
     "website": "https://x.ai",
-    "source_url": "https://cleanview.co/data-centers/us"
+    "source_url": "https://www.knowyourdatacenter.com/projects/colossus-2/"
   },
   {
     "id": "landmark-stargate-abilene",
@@ -91,9 +109,9 @@
   },
   {
     "id": "landmark-nscale-monarch-wv",
-    "name": "Nscale Monarch Compute Campus (Financing Pause)",
+    "name": "Nscale Monarch Compute Campus (Construction Paused Dec 2026)",
     "operator": "Nscale",
-    "status": "under_construction",
+    "status": "proposed",
     "facility_type": "hyperscale",
     "address": "Industrial Park Rd",
     "city": "Point Pleasant",
@@ -105,7 +123,7 @@
     "power_mw": 6600,
     "investment_million_usd": 15000,
     "website": "https://nscale.com",
-    "source_url": "https://cleanview.co/data-centers/us"
+    "source_url": "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/"
   },
   {
     "id": "landmark-stargate-jupiter-nm",
@@ -199,9 +217,9 @@
   },
   {
     "id": "landmark-pw-digital-gateway-va",
-    "name": "Prince William Digital Gateway (Contested / Voided)",
+    "name": "Prince William Digital Gateway (Blocked / Ended)",
     "operator": "QTS / Compass Datacenters",
-    "status": "proposed",
+    "status": "cancelled",
     "facility_type": "hyperscale",
     "address": "Pageland Ln Corridor",
     "city": "Gainesville",
@@ -283,8 +301,8 @@
     "zip_code": "76648",
     "lat": 31.8492,
     "lng": -96.7986,
-    "power_mw": 6400,
-    "investment_million_usd": 18000,
+    "power_mw": 612,
+    "investment_million_usd": 15600,
     "website": "",
     "source_url": "https://cleanview.co/data-centers/us"
   },
@@ -428,7 +446,7 @@
     "zip_code": "85747",
     "lat": 32.0928,
     "lng": -110.7712,
-    "power_mw": 600,
+    "power_mw": 286,
     "investment_million_usd": 3600,
     "website": "",
     "source_url": "https://datacentertracker.org/"

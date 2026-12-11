@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-pipeline"
-version = "1.0.0"
-description = "Centralized U.S. Data Center Atlas & Community Reception Index data pipeline for datacentersinfo.com"
+version = "2.0.0"
+description = "Centralized Global Data Center Atlas & Community Reception Index data pipeline for datacentersinfo.com"
 readme = "../README.md"
 requires-python = ">=3.10"
 dependencies = [

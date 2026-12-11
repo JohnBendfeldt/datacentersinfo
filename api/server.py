@@ -454,7 +454,7 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                     """
                     SELECT p.*, COUNT(f.id) AS facility_count, ROUND(AVG(c.cri_score), 1) AS avg_cri
                     FROM state_policies p
-                    LEFT JOIN facilities f ON p.state = f.state
+                    LEFT JOIN facilities f ON p.state = f.state AND f.country = 'US'
                     LEFT JOIN cri_scores c ON f.id = c.facility_id
                     GROUP BY p.state
                     ORDER BY facility_count DESC

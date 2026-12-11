@@ -17,9 +17,10 @@ from .config import (
     STATE_NAME_TO_CODE,
     US_STATES,
 )
-from .countries import get_country_info, normalize_country
+from .countries import get_country_info, is_coord_in_country, normalize_country
 
 EARTH_RADIUS_MILES = 3958.7613
+DEDUP_LANDMARK_RADIUS_MILES = 3.0
 
 # Max plausible distance (miles) from a US state's geographic centroid to catch bad upstream geocodes
 LARGE_STATE_MAX_MILES: dict[str, float] = {
@@ -352,6 +353,8 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
             if not state or not is_coord_consistent_with_state(lat, lng, state):
                 continue
         else:
+            if not is_coord_in_country(lat, lng, country):
+                continue
             raw_st = (raw.state or "").strip()
             if re.search(r"(?:https?://|www\.|\.(?:com|net|org|io|ie|uk|de|fr)\b)", raw_st, re.I):
                 raw_st = ""
@@ -374,22 +377,25 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
         match_idx: int | None = None
         best_dist = 999.0
 
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
                 for idx in grid.get((cell_x + dx, cell_y + dy), ()):
                     cand = merged[idx]
                     if cand.country != country:
                         continue
                     if country == "US" and cand.state != state:
                         continue
+                    is_landmark_cand = cand.primary_source == "landmark"
+                    max_radius = DEDUP_LANDMARK_RADIUS_MILES if is_landmark_cand else DEDUP_SAME_NAME_RADIUS_MILES
                     dist = haversine_miles(lat, lng, cand.lat, cand.lng)
-                    if dist > DEDUP_SAME_NAME_RADIUS_MILES:
+                    if dist > max_radius:
                         continue
                     overlap = len(toks & cand._tokens)
                     same_op = bool(operator and cand.operator and operator.lower() == cand.operator.lower())
                     is_match = (
                         dist <= DEDUP_EXACT_SITE_RADIUS_MILES
                         or (dist <= DEDUP_SAME_NAME_RADIUS_MILES and (overlap >= 2 or (same_op and overlap >= 1)))
+                        or (is_landmark_cand and dist <= DEDUP_LANDMARK_RADIUS_MILES and (overlap >= 2 or (same_op and overlap >= 1)))
                     )
                     if is_match and dist < best_dist:
                         best_dist = dist
@@ -426,14 +432,16 @@ def deduplicate_facilities(raw_items: list[RawFacility]) -> list[MergedFacility]
                 target.zip_code = str(raw.zip_code).strip()[:12]
             if not target.website and clean_website:
                 target.website = clean_website
-            if raw.power_mw and (not target.power_mw or raw.power_mw > target.power_mw):
+            # Preserve curated landmark metrics rather than overwriting them with stale lower-priority estimates
+            can_upgrade_specs = target.primary_source != "landmark" or raw.priority >= target._priority
+            if raw.power_mw and (not target.power_mw or (can_upgrade_specs and raw.power_mw > target.power_mw)):
                 target.power_mw = raw.power_mw
             if raw.sqft and (not target.sqft or raw.sqft > target.sqft):
                 target.sqft = raw.sqft
             if raw.acreage and (not target.acreage or raw.acreage > target.acreage):
                 target.acreage = raw.acreage
             if raw.investment_million_usd and (
-                not target.investment_million_usd or raw.investment_million_usd > target.investment_million_usd
+                not target.investment_million_usd or (can_upgrade_specs and raw.investment_million_usd > target.investment_million_usd)
             ):
                 target.investment_million_usd = raw.investment_million_usd
             if raw.water_gpd and (not target.water_gpd or raw.water_gpd > target.water_gpd):
