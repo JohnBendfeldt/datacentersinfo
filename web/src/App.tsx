@@ -16,6 +16,7 @@ import type {
   FilterState,
   ImpactLayersGeoJSON,
   MapMode,
+  MobileSheetState,
   PollsPayload,
   SentimentPayload,
   StateSummary,
@@ -129,6 +130,7 @@ export default function App() {
   const [showWaterStress, setShowWaterStress] = useState(initialParams.showWaterStress);
   const [showGridCorridors, setShowGridCorridors] = useState(initialParams.showGridCorridors);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSheetState, setMobileSheetState] = useState<MobileSheetState>('half');
   const [showMethodology, setShowMethodology] = useState(false);
   const [submitModalTarget, setSubmitModalTarget] = useState<{
     open: boolean;
@@ -436,6 +438,10 @@ export default function App() {
     return map;
   }, [countriesSummary]);
 
+  const revealMapOnMobile = useCallback(() => {
+    setMobileSheetState((prev) => (prev === 'full' ? 'half' : prev));
+  }, []);
+
   const handleSearchAddress = useCallback(
     async (query: string) => {
       setGeocoding(true);
@@ -448,9 +454,10 @@ export default function App() {
       }
       setUserLocation(loc);
       setFilters((prev) => ({ ...prev, country: '', state: '' }));
+      revealMapOnMobile();
       flyTo(loc.lng, loc.lat, 9.2);
     },
-    [flyTo],
+    [flyTo, revealMapOnMobile],
   );
 
   const handleSelectPreset = useCallback(
@@ -458,9 +465,10 @@ export default function App() {
       setGeocodeError(null);
       setUserLocation(loc);
       setFilters((prev) => ({ ...prev, country: '', state: '' }));
+      revealMapOnMobile();
       flyTo(loc.lng, loc.lat, 9.2);
     },
-    [flyTo],
+    [flyTo, revealMapOnMobile],
   );
 
   const handleUseBrowserLocation = useCallback(() => {
@@ -480,6 +488,7 @@ export default function App() {
         setGeocoding(false);
         setUserLocation(loc);
         setFilters((prev) => ({ ...prev, country: '', state: '' }));
+        revealMapOnMobile();
         flyTo(loc.lng, loc.lat, 9.2);
       },
       () => {
@@ -488,7 +497,7 @@ export default function App() {
       },
       { timeout: 10000 },
     );
-  }, [flyTo]);
+  }, [flyTo, revealMapOnMobile]);
 
   const handleSelectFacility = useCallback(
     (feature: FacilityFeature) => {
@@ -504,14 +513,16 @@ export default function App() {
       setUserLocation(null);
       setAddressText('');
       setFilters((prev) => ({ ...prev, country: ctry.country, state: '' }));
-      const zoom = LARGE_COUNTRIES.has(ctry.country)
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
+      const baseZoom = LARGE_COUNTRIES.has(ctry.country)
         ? 3.7
         : COMPACT_COUNTRIES.has(ctry.country)
           ? 6.6
           : 5.2;
-      flyTo(ctry.lng, ctry.lat, zoom);
+      revealMapOnMobile();
+      flyTo(ctry.lng, ctry.lat, isMobileViewport ? Math.max(2.0, baseZoom - 0.8) : baseZoom);
     },
-    [flyTo],
+    [flyTo, revealMapOnMobile],
   );
 
   const handleSelectState = useCallback(
@@ -519,9 +530,11 @@ export default function App() {
       setUserLocation(null);
       setAddressText('');
       setFilters((prev) => ({ ...prev, country: 'US', state: st.state }));
-      flyTo(st.lng, st.lat, 6.4);
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
+      revealMapOnMobile();
+      flyTo(st.lng, st.lat, isMobileViewport ? 5.6 : 6.4);
     },
-    [flyTo],
+    [flyTo, revealMapOnMobile],
   );
 
   const handleJumpRegion = useCallback(
@@ -535,9 +548,15 @@ export default function App() {
         country: camera.id === 'us' ? 'US' : '',
         state: '',
       }));
-      flyTo(camera.lng, camera.lat, camera.zoom);
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
+      revealMapOnMobile();
+      flyTo(
+        isMobileViewport && camera.mobileLng != null ? camera.mobileLng : camera.lng,
+        isMobileViewport && camera.mobileLat != null ? camera.mobileLat : camera.lat,
+        isMobileViewport && camera.mobileZoom != null ? camera.mobileZoom : camera.zoom,
+      );
     },
-    [flyTo],
+    [flyTo, revealMapOnMobile],
   );
 
   return (
@@ -571,12 +590,15 @@ export default function App() {
         distanceUnit={distanceUnit}
         flyTarget={flyTarget}
         zoomCommand={zoomCommand}
+        mobileSheetState={mobileSheetState}
         onSelectFacility={handleSelectFacility}
       />
 
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileSheetState={mobileSheetState}
+        onChangeMobileSheetState={setMobileSheetState}
         onOpenMethodology={() => setShowMethodology(true)}
         onOpenSubmitSignal={() => setSubmitModalTarget({ open: true, facility: null })}
         addressText={addressText}
@@ -630,7 +652,13 @@ export default function App() {
           setShowWaterStress(false);
           setShowGridCorridors(false);
           setFilters((prev) => ({ ...prev, country: '', state: '', query: '', status: '', tier: '' }));
-          flyTo(-46, 20, 1.32);
+          const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
+          revealMapOnMobile();
+          if (isMobileViewport) {
+            flyTo(-25, 26, 0.72);
+          } else {
+            flyTo(-46, 20, 1.32);
+          }
         }}
         onJumpRegion={handleJumpRegion}
         onCopyShareLink={handleCopyShareLink}
@@ -639,6 +667,7 @@ export default function App() {
         resistantCount={stats.resistant}
         welcomingCount={stats.welcoming}
         drawerOpen={Boolean(selectedFacility)}
+        mobileSheetState={mobileSheetState}
       />
 
       {selectedFacility && (

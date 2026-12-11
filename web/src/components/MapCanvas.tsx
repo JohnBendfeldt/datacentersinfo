@@ -14,6 +14,7 @@ import type {
   FacilityWithDistance,
   ImpactLayersGeoJSON,
   MapMode,
+  MobileSheetState,
   UserLocation,
 } from '../types';
 import { getCriColor, CRI_LABELS, STATUS_LABELS } from '../utils/cri';
@@ -39,6 +40,7 @@ interface MapCanvasProps {
   distanceUnit: 'mi' | 'km';
   flyTarget: { lng: number; lat: number; zoom: number; seq: number } | null;
   zoomCommand: { dir: 'in' | 'out'; seq: number } | null;
+  mobileSheetState: MobileSheetState;
   onSelectFacility: (feature: FacilityFeature) => void;
 }
 
@@ -96,6 +98,7 @@ export function MapCanvas({
   distanceUnit,
   flyTarget,
   zoomCommand,
+  mobileSheetState,
   onSelectFacility,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +122,7 @@ export function MapCanvas({
     nearestList,
     selectedFacility,
     distanceUnit,
+    mobileSheetState,
     onSelectFacility,
   });
   useEffect(() => {
@@ -135,9 +139,27 @@ export function MapCanvas({
       nearestList,
       selectedFacility,
       distanceUnit,
+      mobileSheetState,
       onSelectFacility,
     };
   });
+
+  const getResponsivePadding = (sheetState: MobileSheetState) => {
+    if (typeof window === 'undefined' || window.innerWidth > 860) {
+      return { top: 0, bottom: 0, left: 0, right: 0 };
+    }
+    const vh = window.innerHeight || 740;
+    const bottom =
+      sheetState === 'peek'
+        ? Math.min(132, Math.round(vh * 0.22))
+        : Math.min(Math.round(vh * 0.48), vh - 220);
+    return {
+      top: 90,
+      bottom: Math.max(80, bottom),
+      left: 10,
+      right: 10,
+    };
+  };
 
   // Lookup map by facility id for click resolution
   const facilityByIdRef = useRef<Map<string, FacilityFeature>>(new Map());
@@ -560,15 +582,20 @@ export function MapCanvas({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: BASEMAP_URLS[loadedStyleRef.current],
-      center: [-46, 20],
-      zoom: 1.32,
-      minZoom: 1.0,
+      center: isMobileViewport ? [-25, 26] : [-46, 20],
+      zoom: isMobileViewport ? 0.72 : 1.32,
+      minZoom: 0.55,
       maxZoom: 17,
       attributionControl: { compact: true },
     });
+
+    if (isMobileViewport) {
+      map.setPadding(getResponsivePadding(latestRef.current.mobileSheetState));
+    }
 
     const popup = new maplibregl.Popup({
       closeButton: false,
@@ -594,7 +621,12 @@ export function MapCanvas({
       try {
         const zoom = await src.getClusterExpansionZoom(clusterId);
         const coords = (first.geometry as Point).coordinates as [number, number];
-        map.easeTo({ center: coords, zoom: Math.min(zoom + 0.5, 13), duration: 480 });
+        map.easeTo({
+          center: coords,
+          zoom: Math.min(zoom + 0.5, 13),
+          padding: getResponsivePadding(latestRef.current.mobileSheetState),
+          duration: 480,
+        });
       } catch {
         // Ignore transient cluster expansion error
       }
@@ -800,10 +832,22 @@ export function MapCanvas({
     map.flyTo({
       center: [flyTarget.lng, flyTarget.lat],
       zoom: flyTarget.zoom,
+      padding: getResponsivePadding(latestRef.current.mobileSheetState),
       duration: 900,
       essential: true,
     });
   }, [flyTarget]);
+
+  // Smoothly update mobile map padding when sheet switches between peek and half
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || typeof window === 'undefined' || window.innerWidth > 860) return;
+    if (mobileSheetState === 'full') return;
+    map.easeTo({
+      padding: getResponsivePadding(mobileSheetState),
+      duration: 240,
+    });
+  }, [mobileSheetState]);
 
   // Smooth zoom in / zoom out from editorial navigation dock or keyboard shortcuts
   useEffect(() => {

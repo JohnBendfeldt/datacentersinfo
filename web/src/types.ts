@@ -23,6 +23,8 @@ export type MapMode =
 
 export type BasemapTheme = 'light' | 'dark' | 'voyager';
 
+export type MobileSheetState = 'peek' | 'half' | 'full';
+
 export interface SourceRef {
   source: string;
   source_id: string;

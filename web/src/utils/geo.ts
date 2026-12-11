@@ -112,14 +112,17 @@ export interface RegionCamera {
   lng: number;
   lat: number;
   zoom: number;
+  mobileLng?: number;
+  mobileLat?: number;
+  mobileZoom?: number;
 }
 
 export const REGION_CAMERAS: RegionCamera[] = [
-  { id: 'world', label: 'World', lng: -46, lat: 20, zoom: 1.32 },
-  { id: 'us', label: 'U.S.', lng: -103.5, lat: 39.2, zoom: 3.65 },
-  { id: 'europe', label: 'Europe', lng: 4.0, lat: 50.2, zoom: 3.8 },
-  { id: 'apac', label: 'APAC', lng: 108.0, lat: 12.0, zoom: 2.6 },
-  { id: 'latam', label: 'LATAM', lng: -72.0, lat: -14.0, zoom: 2.5 },
+  { id: 'world', label: 'World', lng: -46, lat: 20, zoom: 1.32, mobileLng: -25, mobileLat: 26, mobileZoom: 0.72 },
+  { id: 'us', label: 'U.S.', lng: -103.5, lat: 39.2, zoom: 3.65, mobileLng: -96.5, mobileLat: 38.5, mobileZoom: 2.2 },
+  { id: 'europe', label: 'Europe', lng: 4.0, lat: 50.2, zoom: 3.8, mobileLng: 8.5, mobileLat: 50.0, mobileZoom: 2.7 },
+  { id: 'apac', label: 'APAC', lng: 108.0, lat: 12.0, zoom: 2.6, mobileLng: 114.0, mobileLat: 14.0, mobileZoom: 1.65 },
+  { id: 'latam', label: 'LATAM', lng: -72.0, lat: -14.0, zoom: 2.5, mobileLng: -62.0, mobileLat: -14.0, mobileZoom: 1.65 },
 ];
 
 /** Geocode any worldwide street address, city, or postal code via Nominatim with Photon fallback. */

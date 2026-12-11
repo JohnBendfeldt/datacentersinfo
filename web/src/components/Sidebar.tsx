@@ -1,6 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   ExternalLink,
   Globe2,
   Info,
@@ -18,6 +20,7 @@ import type {
   FacilityFeature,
   FacilityWithDistance,
   FilterState,
+  MobileSheetState,
   SentimentItem,
   StateSummary,
   UserLocation,
@@ -34,6 +37,8 @@ import { safeExternalUrl } from '../utils/url';
 interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  mobileSheetState: MobileSheetState;
+  onChangeMobileSheetState: (next: MobileSheetState) => void;
   onOpenMethodology: () => void;
   onOpenSubmitSignal: () => void;
   addressText: string;
@@ -68,6 +73,8 @@ type RegionSort = 'count' | 'resistant' | 'welcoming';
 export function Sidebar({
   collapsed,
   onToggleCollapse,
+  mobileSheetState,
+  onChangeMobileSheetState,
   onOpenMethodology,
   onOpenSubmitSignal,
   addressText,
@@ -99,13 +106,64 @@ export function Sidebar({
   const [pulseFilter, setPulseFilter] = useState<'all' | 'reddit' | 'news'>('all');
   const [pulseTone, setPulseTone] = useState<'all' | 'resistant' | 'welcoming'>('all');
   const [regionSort, setRegionSort] = useState<RegionSort>('count');
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 860 : true,
+  );
+  const dragStartYRef = useRef<number | null>(null);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+
+  const activeFilterCount =
+    (filters.query.trim() ? 1 : 0) +
+    (filters.country ? 1 : 0) +
+    (filters.state ? 1 : 0) +
+    (filters.status ? 1 : 0) +
+    (filters.tier ? 1 : 0);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (addressText.trim()) {
       onSearchAddress(addressText.trim());
+      if (mobileSheetState === 'peek') {
+        onChangeMobileSheetState('half');
+      }
     }
+  };
+
+  const handleSheetTouchStart = (e: TouchEvent<HTMLElement>) => {
+    if (typeof window === 'undefined' || window.innerWidth > 860) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button:not(.sheet-grab-bar), input, select, a')) return;
+    dragStartYRef.current = e.touches[0].clientY;
+    setDragOffsetPx(0);
+  };
+
+  const handleSheetTouchMove = (e: TouchEvent<HTMLElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.touches[0].clientY - dragStartYRef.current;
+    setDragOffsetPx(Math.max(-140, Math.min(180, delta)));
+  };
+
+  const handleSheetTouchEnd = () => {
+    if (dragStartYRef.current === null) return;
+    const delta = dragOffsetPx;
+    dragStartYRef.current = null;
+    setDragOffsetPx(0);
+
+    if (delta < -130 && mobileSheetState === 'peek') {
+      onChangeMobileSheetState('full');
+    } else if (delta < -36) {
+      onChangeMobileSheetState(mobileSheetState === 'peek' ? 'half' : 'full');
+    } else if (delta > 130 && mobileSheetState === 'full') {
+      onChangeMobileSheetState('peek');
+    } else if (delta > 36) {
+      onChangeMobileSheetState(mobileSheetState === 'full' ? 'half' : 'peek');
+    }
+  };
+
+  const handleGrabClick = () => {
+    if (mobileSheetState === 'peek') onChangeMobileSheetState('half');
+    else if (mobileSheetState === 'half') onChangeMobileSheetState('full');
+    else onChangeMobileSheetState('half');
   };
 
   const displayFacilities = useMemo(() => {
@@ -188,8 +246,37 @@ export function Sidebar({
         </button>
       )}
 
-      <aside className={`sidebar-rail ${collapsed ? 'collapsed' : ''}`} aria-label="Global data center explorer">
-        <header className="brand-header">
+      <aside
+        className={`sidebar-rail ${collapsed ? 'collapsed' : ''} ${dragOffsetPx !== 0 ? 'dragging' : ''}`}
+        data-sheet={mobileSheetState}
+        style={dragOffsetPx !== 0 ? { transform: `translateY(${dragOffsetPx * 0.4}px)` } : undefined}
+        aria-label="Global data center explorer"
+      >
+        <button
+          id="btn-mobile-sheet-grab"
+          type="button"
+          className="sheet-grab-bar"
+          onClick={handleGrabClick}
+          onTouchStart={handleSheetTouchStart}
+          onTouchMove={handleSheetTouchMove}
+          onTouchEnd={handleSheetTouchEnd}
+          aria-label={
+            mobileSheetState === 'peek'
+              ? 'Expand data center explorer'
+              : mobileSheetState === 'half'
+                ? 'Expand explorer to full screen'
+                : 'Return explorer to half screen'
+          }
+        >
+          <span className="sheet-grab-pill" />
+        </button>
+
+        <header
+          className="brand-header"
+          onTouchStart={handleSheetTouchStart}
+          onTouchMove={handleSheetTouchMove}
+          onTouchEnd={handleSheetTouchEnd}
+        >
           <div className="brand-header-top">
             <h1>DataCentersInfo</h1>
             <div className="brand-actions">
@@ -216,12 +303,24 @@ export function Sidebar({
               <button
                 id="btn-collapse-sidebar"
                 type="button"
-                className="icon-btn"
+                className="icon-btn desktop-collapse-btn"
                 onClick={onToggleCollapse}
                 title="Hide sidebar"
                 aria-label="Hide sidebar"
               >
                 <ChevronLeft size={16} />
+              </button>
+              <button
+                id="btn-mobile-sheet-toggle"
+                type="button"
+                className="icon-btn mobile-sheet-toggle-btn"
+                onClick={() =>
+                  onChangeMobileSheetState(mobileSheetState === 'peek' ? 'half' : 'peek')
+                }
+                title={mobileSheetState === 'peek' ? 'Expand explorer' : 'Minimize to map view'}
+                aria-label={mobileSheetState === 'peek' ? 'Expand explorer' : 'Minimize to map view'}
+              >
+                {mobileSheetState === 'peek' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </button>
             </div>
           </div>
@@ -241,9 +340,14 @@ export function Sidebar({
                 id="input-address-search"
                 type="text"
                 className="address-input"
-                placeholder="Enter any address, city, or postal code…"
+                placeholder="Address, city, or ZIP…"
                 value={addressText}
                 onChange={(e) => onChangeAddressText(e.target.value)}
+                onFocus={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth <= 860 && mobileSheetState === 'peek') {
+                    onChangeMobileSheetState('half');
+                  }
+                }}
               />
               {addressText && (
                 <button
@@ -376,7 +480,7 @@ export function Sidebar({
                   id="input-filter-query"
                   type="text"
                   className="compact-input filter-search-full"
-                  placeholder="Filter by name, operator (AWS, Equinix…), city, or country"
+                  placeholder="Filter name, operator, city, or country…"
                   value={filters.query}
                   onChange={(e) => onChangeFilters({ query: e.target.value })}
                 />
@@ -479,12 +583,29 @@ export function Sidebar({
                   </button>
                 )}
                 <button
+                  id="btn-toggle-filters"
                   type="button"
-                  className="unit-toggle"
-                  onClick={() => setShowFilters((v) => !v)}
+                  className={`unit-toggle filter-toggle-btn ${showFilters || activeFilterCount > 0 ? 'active' : ''}`}
+                  onClick={() => {
+                    const next = !showFilters;
+                    setShowFilters(next);
+                    if (
+                      next &&
+                      typeof window !== 'undefined' &&
+                      window.innerWidth <= 860 &&
+                      mobileSheetState === 'half'
+                    ) {
+                      onChangeMobileSheetState('full');
+                    }
+                  }}
                   title="Toggle filters"
+                  aria-expanded={showFilters}
                 >
-                  <SlidersHorizontal size={11} style={{ verticalAlign: '-1px' }} />
+                  <SlidersHorizontal size={11} />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="filter-count-dot">{activeFilterCount}</span>
+                  )}
                 </button>
               </div>
             </div>

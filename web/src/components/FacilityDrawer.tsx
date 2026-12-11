@@ -154,8 +154,17 @@ export function FacilityDrawer({
   };
 
   return (
-    <aside className="facility-drawer" aria-label="Facility Community Reception Index details" id="facility-detail-drawer">
-      <header className="drawer-header">
+    <>
+      <div
+        className="drawer-mobile-backdrop"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside className="facility-drawer" aria-label="Facility Community Reception Index details" id="facility-detail-drawer">
+        <div className="drawer-mobile-handle" aria-hidden="true">
+          <span className="sheet-grab-pill" />
+        </div>
+        <header className="drawer-header">
         <div>
           <h2>{p.name}</h2>
           <div className="drawer-meta-line">
@@ -615,5 +624,6 @@ export function FacilityDrawer({
         </div>
       </div>
     </aside>
+    </>
   );
 }
