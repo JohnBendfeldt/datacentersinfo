@@ -26,10 +26,10 @@ The **Global Data Center Atlas & Community Reception Index (`datacentersinfo.com
 
 ## 3. Public Opinion Polling
 
-Curated in `data/seed/polls.json` (21 verified surveys) with direct citations, sample sizes, margins of error, and field dates, including:
-- **Global & Regional:** **Pew Research Center** 25-nation AI & infrastructure survey; **Savanta / Beyond Fossil Fuels** European data-center survey (EU); **Telehouse UK** national survey (2026, n=2,000, GB)
-- **U.S. National:** **Gallup** (March 2026, n=1,000), **Annenberg Public Policy Center / SSRS** (Aug 2026), **UVA National Security Institute** (Sept 2026), **Heatmap Pro / Embold Research** (Oct 2026), **Change Research** (April 2026, n=2,702), **The Economist / YouGov** (Aug 2026)
-- **U.S. State Polls:** **Marquette Law School Poll** (WI), **UT Texas Politics Project** (TX), **WaPo / Schar School & Virginia LCV** (VA), **CBS News Exit Polling** (OH & GA), **Council of State Governments (CSG)** syntheses (PA, MI, AZ, CA, NY)
+Curated in `data/seed/polls.json` (20 verified surveys) with direct citations, sample sizes, margins of error, and field dates, including:
+- **Global & Regional:** **Pew Research Center** 25-nation AI survey (global baseline proxy); **Savanta / Beyond Fossil Fuels** European data-center survey (EU); **Telehouse UK** national survey (2026, n=2,000, GB)
+- **U.S. National:** **CBS News 2026 Midterm National Exit Poll** (Nov 2026), **Gallup** (March 2026, n=1,000), **Annenberg Public Policy Center / SSRS** (Aug 2026), **UVA National Security Institute** (Sept 2026), **Heatmap Pro / Embold Research** (Oct 2026), **Change Research** (April 2026, n=2,702), **The Economist / YouGov** (Aug 2026)
+- **U.S. State Polls:** **Marquette Law School Poll** (WI), **UT Texas Politics Project** (TX), **WaPo / Schar School** & **Virginia LCV / Public Policy Polling** (VA), **Council of State Governments (CSG)** syntheses (PA, MI, AZ, CA, NY)
 
 ## 4. Public Sentiment, Reddit Discussions & Local News
 

@@ -91,7 +91,7 @@
   },
   {
     "id": "landmark-nscale-monarch-wv",
-    "name": "Nscale Monarch Compute Campus",
+    "name": "Nscale Monarch Compute Campus (Financing Pause)",
     "operator": "Nscale",
     "status": "under_construction",
     "facility_type": "hyperscale",
@@ -417,9 +417,9 @@
   },
   {
     "id": "landmark-project-blue-tucson-az",
-    "name": "Project Blue Tucson Campus",
-    "operator": "Beale Infrastructure / Amazon",
-    "status": "proposed",
+    "name": "Project Blue Tucson Campus (Pima County — Air-Cooled)",
+    "operator": "Beale Infrastructure",
+    "status": "under_construction",
     "facility_type": "hyperscale",
     "address": "Houghton Rd & I-10 Corridor",
     "city": "Tucson",
