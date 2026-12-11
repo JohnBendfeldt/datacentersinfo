@@ -545,7 +545,7 @@ export default function App() {
       setGeocodeError(null);
       setFilters((prev) => ({
         ...prev,
-        country: camera.id === 'us' ? 'US' : '',
+        country: '',
         state: '',
       }));
       const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
