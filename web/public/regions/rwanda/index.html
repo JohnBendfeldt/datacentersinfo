@@ -3,23 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Centers in Rwanda: Map &amp; Community Reception Index | DataCentersInfo</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Data Centers in Rwanda: Map, Sites &amp; Community Reception | DataCentersInfo</title>
   <meta name="description" content="Interactive map of 7 data centers in Rwanda with Community Reception Index (70.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://datacentersinfo.com/regions/rwanda/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://datacentersinfo.com/llms.txt" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="DataCentersInfo" />
-  <meta property="og:title" content="Data Centers in Rwanda: Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Rwanda: Map, Sites &amp; Community Reception | DataCentersInfo" />
   <meta property="og:description" content="Interactive map of 7 data centers in Rwanda with Community Reception Index (70.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
   <meta property="og:url" content="https://datacentersinfo.com/regions/rwanda/" />
   <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="DataCentersInfo Global Data Center Map and Resistant vs. Welcoming Heat Map" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Data Centers in Rwanda: Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:title" content="Data Centers in Rwanda: Map, Sites &amp; Community Reception | DataCentersInfo" />
   <meta name="twitter:description" content="Interactive map of 7 data centers in Rwanda with Community Reception Index (70.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
   <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Rwanda", "description": "Interactive map of 7 data centers in Rwanda with Community Reception Index (70.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/rwanda/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Dataset", "name": "Data Centers in Rwanda", "description": "Interactive map of 7 data centers in Rwanda with Community Reception Index (70.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/rwanda/", "isAccessibleForFree": true, "spatialCoverage": "Rwanda", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Map", "item": "https://datacentersinfo.com/"}, {"@type": "ListItem", "position": 2, "name": "Regions", "item": "https://datacentersinfo.com/regions/"}, {"@type": "ListItem", "position": 3, "name": "Rwanda", "item": "https://datacentersinfo.com/regions/rwanda/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many data centers are in Rwanda?", "acceptedAnswer": {"@type": "Answer", "text": "DataCentersInfo currently tracks 7 operating, under-construction, proposed, or cancelled data centers in Rwanda (0 in resistant areas and 7 in welcoming areas). Notable operators include AOS LTD, MTN, MTN Rwandacell, PAIX Data Centres."}}, {"@type": "Question", "name": "What is the community reception and policy climate for data centers in Rwanda?", "acceptedAnswer": {"@type": "Answer", "text": "Rwanda has an average Community Reception Index (CRI) of 70.3 out of 100 (Strongly Welcoming). Data center regulatory and grid-siting climate in Rwanda."}}, {"@type": "Question", "name": "How can I find the closest data center to my address in Rwanda?", "acceptedAnswer": {"@type": "Answer", "text": "Open the interactive DataCentersInfo map and enter any street address, city, or postal code in Rwanda to rank the nearest mapped facilities by distance in miles or kilometers."}}]}]}</script>
   <style>
 :root {
   --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
@@ -55,6 +61,10 @@ h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 
 .region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
 .region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
 .region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.faq-list { margin: 0; }
+.faq-list dt { font-weight: 700; font-size: 14.5px; color: var(--ink); margin-top: 14px; }
+.faq-list dt:first-child { margin-top: 0; }
+.faq-list dd { margin: 5px 0 0; font-size: 14px; color: #374151; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
 th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -72,6 +82,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
       <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta cta-outline" href="/about/">About &amp; FAQ</a>
         <a class="cta" href="/">Open Interactive Map &rarr;</a>
       </div>
     </header>
@@ -140,9 +151,66 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
           </table>
         </section>
         
+        <section class="card">
+          <h2>Frequently Asked Questions</h2>
+          <dl class="faq-list"><dt>How many data centers are in Rwanda?</dt><dd>DataCentersInfo currently tracks 7 operating, under-construction, proposed, or cancelled data centers in Rwanda (0 in resistant areas and 7 in welcoming areas). Notable operators include AOS LTD, MTN, MTN Rwandacell, PAIX Data Centres.</dd><dt>What is the community reception and policy climate for data centers in Rwanda?</dt><dd>Rwanda has an average Community Reception Index (CRI) of 70.3 out of 100 (Strongly Welcoming). Data center regulatory and grid-siting climate in Rwanda.</dd><dt>How can I find the closest data center to my address in Rwanda?</dt><dd>Open the interactive DataCentersInfo map and enter any street address, city, or postal code in Rwanda to rank the nearest mapped facilities by distance in miles or kilometers.</dd></dl>
+        </section>
+        <section class="card">
+          <h2>Other Middle East &amp; Africa Data Center Markets</h2>
+          <div class="grid-links"><a class="region-card" href="/regions/south-africa/">
+                  <div class="region-card-top">
+                    <span>South Africa</span>
+                    <span style="color:#238275;font-family:var(--mono);font-size:12px">CRI 61.9</span>
+                  </div>
+                  <div class="region-card-meta">38 sites</div>
+                </a><a class="region-card" href="/regions/nigeria/">
+                  <div class="region-card-top">
+                    <span>Nigeria</span>
+                    <span style="color:#238275;font-family:var(--mono);font-size:12px">CRI 69.3</span>
+                  </div>
+                  <div class="region-card-meta">31 sites</div>
+                </a><a class="region-card" href="/regions/saudi-arabia/">
+                  <div class="region-card-top">
+                    <span>Saudi Arabia</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 75.1</span>
+                  </div>
+                  <div class="region-card-meta">29 sites</div>
+                </a><a class="region-card" href="/regions/kenya/">
+                  <div class="region-card-top">
+                    <span>Kenya</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 73.3</span>
+                  </div>
+                  <div class="region-card-meta">24 sites</div>
+                </a><a class="region-card" href="/regions/ghana/">
+                  <div class="region-card-top">
+                    <span>Ghana</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 70.3</span>
+                  </div>
+                  <div class="region-card-meta">22 sites</div>
+                </a><a class="region-card" href="/regions/tanzania/">
+                  <div class="region-card-top">
+                    <span>Tanzania</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 70.3</span>
+                  </div>
+                  <div class="region-card-meta">18 sites</div>
+                </a><a class="region-card" href="/regions/israel/">
+                  <div class="region-card-top">
+                    <span>Israel</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 70.3</span>
+                  </div>
+                  <div class="region-card-meta">15 sites</div>
+                </a><a class="region-card" href="/regions/angola/">
+                  <div class="region-card-top">
+                    <span>Angola</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 70.3</span>
+                  </div>
+                  <div class="region-card-meta">14 sites</div>
+                </a></div>
+        </section>
+        
     <footer>
       <span>Built by <a href="https://github.com/JohnBendfeldt" style="font-weight:600;text-decoration:none">John Bendfeldt</a> with Antigravity · DataCentersInfo.com</span>
-      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="/about/">About &amp; Methodology</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
     </footer>
   </div>
 </body>

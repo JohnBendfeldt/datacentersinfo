@@ -141,6 +141,109 @@ def test_seo_slugify_transliterates_accents():
     assert slugify("United States") == "united-states"
 
 
+def test_seo_pages_generates_about_llms_txt_and_structured_data(tmp_path: Path):
+    from atlas_pipeline.seo_pages import generate_seo_pages
+
+    countries = [
+        {
+            "country": "US",
+            "country_name": "United States",
+            "region": "North America",
+            "facility_count": 10,
+            "avg_cri": 42.4,
+            "cri_tier": "leaning_resistant",
+            "resistant_count": 6,
+            "mixed_count": 2,
+            "welcoming_count": 2,
+            "policy_summary": "State-by-state tax and grid policies.",
+            "key_policies": ["50-state policy tracking"],
+        },
+        {
+            "country": "IE",
+            "country_name": "Ireland",
+            "region": "Europe",
+            "facility_count": 5,
+            "avg_cri": 38.0,
+            "cri_tier": "leaning_resistant",
+            "resistant_count": 4,
+            "mixed_count": 1,
+            "welcoming_count": 0,
+            "policy_summary": "EirGrid Dublin connection restrictions.",
+            "key_policies": ["EirGrid large-load connection policy"],
+        },
+    ]
+    states = [
+        {
+            "state": "VA",
+            "state_name": "Virginia",
+            "facility_count": 8,
+            "avg_cri": 32.0,
+            "cri_tier": "leaning_resistant",
+            "actions_count": 20,
+            "moratoriums_count": 3,
+            "sales_tax_exemption": True,
+            "incentive_status": "active_with_guardrails",
+            "policy_summary": "Loudoun County pause and electricity tax.",
+            "key_policies": ["Virginia Data Center Sales Tax Exemption"],
+        },
+    ]
+    features = [
+        {
+            "properties": {
+                "id": "landmark-test-va",
+                "name": "Test Campus",
+                "op": "QTS Data Centers",
+                "cc": "US",
+                "state": "VA",
+                "city": "Ashburn",
+                "cnty": "Loudoun County",
+                "cri": 32.0,
+                "mw": 500,
+                "srcN": 2,
+                "nAct": 5,
+            }
+        }
+    ]
+    meta = {
+        "generated_at": "2026-12-11T00:00:00+00:00",
+        "global_avg_cri": 52.4,
+        "national_avg_cri": 42.4,
+        "counts": {
+            "facilities": 15,
+            "countries_covered": 2,
+            "states_covered": 1,
+            "civic_actions": 20,
+            "polls": 18,
+            "sentiment_items": 50,
+            "reddit_posts": 12,
+            "news_articles": 38,
+        },
+    }
+
+    written = generate_seo_pages(tmp_path, countries, states, features, meta)
+    assert written == 5  # 2 countries + 1 state + /regions/ + /about/
+
+    llms = (tmp_path / "llms.txt").read_text(encoding="utf-8")
+    assert "# DataCentersInfo" in llms
+    assert "https://datacentersinfo.com/about/" in llms
+    assert "https://datacentersinfo.com/regions/us/virginia/" in llms
+
+    about_html = (tmp_path / "about" / "index.html").read_text(encoding="utf-8")
+    assert '"@type": "AboutPage"' in about_html
+    assert '"@type": "FAQPage"' in about_html
+    assert '"@type": "BreadcrumbList"' in about_html
+
+    us_html = (tmp_path / "regions" / "united-states" / "index.html").read_text(encoding="utf-8")
+    assert "/regions/us/virginia/" in us_html
+    assert '"@type": "FAQPage"' in us_html
+
+    sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://datacentersinfo.com/about/</loc>" in sitemap
+    robots = (tmp_path / "robots.txt").read_text(encoding="utf-8")
+    assert "OAI-SearchBot" in robots
+    assert "Sitemap: https://datacentersinfo.com/sitemap.xml" in robots
+
+
 def test_export_computes_us_national_avg_cri_separately_from_global(tmp_path: Path, monkeypatch):
     db_file = tmp_path / "export_test.sqlite"
     conn = init_db(db_file, reset=True)

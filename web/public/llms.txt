@@ -1,0 +1,70 @@
+# DataCentersInfo
+
+> Free, open-source, community-mapped global data center atlas (https://datacentersinfo.com) tracking 7,086 operating, under-construction, proposed, and cancelled data centers across 140 countries. Built for residents, journalists, and researchers who want to find the closest data centers to any address worldwide, inspect local moratoriums, zoning votes, water stress basins, grid bottleneck queues, public opinion polling, and Reddit/news sentiment, or report a missing facility or local hearing.
+
+## Live Dataset Snapshot (Updated 2026-12-11)
+- **Tracked Data Centers:** 7,086 deduplicated facilities across 140 countries and all 50 U.S. states + DC
+- **Global Average CRI:** 52.4/100 (U.S. average CRI: 42.4/100)
+- **Civic Actions & Moratoriums:** 1,531 local votes, pauses, lawsuits, petitions, and legislative filings
+- **Public Sentiment:** 431 records (123 Reddit discussions + 308 local & global news articles)
+- **Public Opinion Polls:** 18 verified 2025-2026 global, national, and U.S. state surveys
+
+## Core Pages
+- [Interactive Global Data Center Map](https://datacentersinfo.com/): Search any street address, city, ZIP code, or coordinates to rank nearest data centers by distance, switch between clustered markers and Resistant vs. Welcoming heat maps, and toggle civic action, water stress, and grid bottleneck overlays.
+- [Global Directory by Country & U.S. State](https://datacentersinfo.com/regions/): Static HTML directory of all major data center markets and all 50 U.S. states + DC.
+- [About, CRI Methodology & FAQ](https://datacentersinfo.com/about/): Full explanation of the 4-pillar Community Reception Index (35% local activism, 25% legislation/policy, 20% polling, 20% Reddit & news sentiment), upstream open data licenses, and frequently asked questions.
+- [Open-Source Repository (GitHub)](https://github.com/JohnBendfeldt/datacentersinfo): Pipeline code, SQLite schema, tests, and community signal submission tracker.
+
+## Deep-Link Map URL Parameters
+- `/?country=US&state=VA` — Filter and zoom to a specific country or U.S. state
+- `/?mode=heatmap_diverging` — Open the Resistant vs. Welcoming WebGL heat map (`heatmap_resistance`, `heatmap_welcoming`, `heatmap_density`)
+- `/?overlays=actions,water,grid` — Enable Civic Actions & Moratoriums, WRI Aqueduct 4.0 Water Stress Basins, and Grid Bottleneck Zones
+- `/?lat=39.0438&lng=-77.4874&label=Ashburn%2C%20VA` — Rank nearest data centers from any coordinate pair
+- `/?facility=<id>` — Open a specific facility's 4-pillar CRI dossier drawer
+
+## Open Static Data Downloads
+- [Global Facilities GeoJSON](https://datacentersinfo.com/data/facilities.geojson)
+- [Geocoded Civic Actions GeoJSON](https://datacentersinfo.com/data/actions.geojson)
+- [Countries Summary JSON](https://datacentersinfo.com/data/countries_summary.json)
+- [U.S. States Summary JSON](https://datacentersinfo.com/data/states_summary.json)
+- [Public Opinion Polls JSON](https://datacentersinfo.com/data/polls.json)
+- [Dataset Metadata JSON](https://datacentersinfo.com/data/metadata.json)
+
+## Top Country Guides
+- [United States](https://datacentersinfo.com/regions/united-states/): 2,905 data centers, avg CRI 42.4/100 (Leaning Resistant)
+- [Brazil](https://datacentersinfo.com/regions/brazil/): 294 data centers, avg CRI 69.4/100 (Leaning Welcoming)
+- [Germany](https://datacentersinfo.com/regions/germany/): 288 data centers, avg CRI 51.2/100 (Mixed / Contested)
+- [United Kingdom](https://datacentersinfo.com/regions/united-kingdom/): 232 data centers, avg CRI 56.4/100 (Leaning Welcoming)
+- [France](https://datacentersinfo.com/regions/france/): 229 data centers, avg CRI 61.1/100 (Leaning Welcoming)
+- [Netherlands](https://datacentersinfo.com/regions/netherlands/): 187 data centers, avg CRI 31.7/100 (Leaning Resistant)
+- [India](https://datacentersinfo.com/regions/india/): 182 data centers, avg CRI 72.4/100 (Strongly Welcoming)
+- [Canada](https://datacentersinfo.com/regions/canada/): 147 data centers, avg CRI 66.1/100 (Leaning Welcoming)
+- [Indonesia](https://datacentersinfo.com/regions/indonesia/): 146 data centers, avg CRI 71.9/100 (Strongly Welcoming)
+- [Australia](https://datacentersinfo.com/regions/australia/): 134 data centers, avg CRI 49.8/100 (Mixed / Contested)
+- [Italy](https://datacentersinfo.com/regions/italy/): 128 data centers, avg CRI 56.8/100 (Leaning Welcoming)
+- [Switzerland](https://datacentersinfo.com/regions/switzerland/): 100 data centers, avg CRI 61.6/100 (Leaning Welcoming)
+- [New Zealand](https://datacentersinfo.com/regions/new-zealand/): 92 data centers, avg CRI 71.3/100 (Strongly Welcoming)
+- [Spain](https://datacentersinfo.com/regions/spain/): 79 data centers, avg CRI 50.2/100 (Mixed / Contested)
+- [Poland](https://datacentersinfo.com/regions/poland/): 77 data centers, avg CRI 64.6/100 (Leaning Welcoming)
+- [Russia](https://datacentersinfo.com/regions/russia/): 72 data centers, avg CRI 57.8/100 (Leaning Welcoming)
+- [Sweden](https://datacentersinfo.com/regions/sweden/): 67 data centers, avg CRI 34.7/100 (Leaning Resistant)
+- [Argentina](https://datacentersinfo.com/regions/argentina/): 60 data centers, avg CRI 70.3/100 (Strongly Welcoming)
+- [Romania](https://datacentersinfo.com/regions/romania/): 54 data centers, avg CRI 56.8/100 (Leaning Welcoming)
+- [Norway](https://datacentersinfo.com/regions/norway/): 53 data centers, avg CRI 37.0/100 (Leaning Resistant)
+
+## Top U.S. State Guides
+- [Virginia (VA)](https://datacentersinfo.com/regions/us/virginia/): 335 data centers, 90 civic actions, avg CRI 32.0/100
+- [Texas (TX)](https://datacentersinfo.com/regions/us/texas/): 319 data centers, 72 civic actions, avg CRI 52.5/100
+- [California (CA)](https://datacentersinfo.com/regions/us/california/): 170 data centers, 32 civic actions, avg CRI 36.8/100
+- [Georgia (GA)](https://datacentersinfo.com/regions/us/georgia/): 144 data centers, 77 civic actions, avg CRI 41.1/100
+- [Ohio (OH)](https://datacentersinfo.com/regions/us/ohio/): 134 data centers, 90 civic actions, avg CRI 31.3/100
+- [Illinois (IL)](https://datacentersinfo.com/regions/us/illinois/): 108 data centers, 35 civic actions, avg CRI 34.1/100
+- [Arizona (AZ)](https://datacentersinfo.com/regions/us/arizona/): 97 data centers, 30 civic actions, avg CRI 36.8/100
+- [New York (NY)](https://datacentersinfo.com/regions/us/new-york/): 97 data centers, 26 civic actions, avg CRI 23.5/100
+- [Pennsylvania (PA)](https://datacentersinfo.com/regions/us/pennsylvania/): 95 data centers, 90 civic actions, avg CRI 41.1/100
+- [Indiana (IN)](https://datacentersinfo.com/regions/us/indiana/): 84 data centers, 53 civic actions, avg CRI 52.0/100
+- [New Jersey (NJ)](https://datacentersinfo.com/regions/us/new-jersey/): 73 data centers, 45 civic actions, avg CRI 26.2/100
+- [Florida (FL)](https://datacentersinfo.com/regions/us/florida/): 71 data centers, 25 civic actions, avg CRI 47.3/100
+- [Oregon (OR)](https://datacentersinfo.com/regions/us/oregon/): 70 data centers, 13 civic actions, avg CRI 39.9/100
+- [Michigan (MI)](https://datacentersinfo.com/regions/us/michigan/): 68 data centers, 97 civic actions, avg CRI 41.0/100
+- [North Carolina (NC)](https://datacentersinfo.com/regions/us/north-carolina/): 68 data centers, 46 civic actions, avg CRI 35.8/100

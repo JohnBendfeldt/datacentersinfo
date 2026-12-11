@@ -3,23 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Centers in Thailand: Map &amp; Community Reception Index | DataCentersInfo</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Data Centers in Thailand: Map, Sites &amp; Community Reception | DataCentersInfo</title>
   <meta name="description" content="Interactive map of 32 data centers in Thailand with Community Reception Index (73.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://datacentersinfo.com/regions/thailand/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://datacentersinfo.com/llms.txt" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="DataCentersInfo" />
-  <meta property="og:title" content="Data Centers in Thailand: Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta property="og:title" content="Data Centers in Thailand: Map, Sites &amp; Community Reception | DataCentersInfo" />
   <meta property="og:description" content="Interactive map of 32 data centers in Thailand with Community Reception Index (73.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
   <meta property="og:url" content="https://datacentersinfo.com/regions/thailand/" />
   <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="DataCentersInfo Global Data Center Map and Resistant vs. Welcoming Heat Map" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Data Centers in Thailand: Map &amp; Community Reception Index | DataCentersInfo" />
+  <meta name="twitter:title" content="Data Centers in Thailand: Map, Sites &amp; Community Reception | DataCentersInfo" />
   <meta name="twitter:description" content="Interactive map of 32 data centers in Thailand with Community Reception Index (73.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup." />
   <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Thailand", "description": "Interactive map of 32 data centers in Thailand with Community Reception Index (73.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/thailand/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Dataset", "name": "Data Centers in Thailand", "description": "Interactive map of 32 data centers in Thailand with Community Reception Index (73.3/100, Strongly Welcoming), grid policy, local actions, and nearest-address distance lookup.", "url": "https://datacentersinfo.com/regions/thailand/", "isAccessibleForFree": true, "spatialCoverage": "Thailand", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Map", "item": "https://datacentersinfo.com/"}, {"@type": "ListItem", "position": 2, "name": "Regions", "item": "https://datacentersinfo.com/regions/"}, {"@type": "ListItem", "position": 3, "name": "Thailand", "item": "https://datacentersinfo.com/regions/thailand/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many data centers are in Thailand?", "acceptedAnswer": {"@type": "Answer", "text": "DataCentersInfo currently tracks 32 operating, under-construction, proposed, or cancelled data centers in Thailand (0 in resistant areas and 32 in welcoming areas). Notable operators include CS Loxinfo Public Company Limited, STTGDC, AIMS Data Centre Sdn Bhd, TCC Technology Co., Ltd."}}, {"@type": "Question", "name": "What is the community reception and policy climate for data centers in Thailand?", "acceptedAnswer": {"@type": "Answer", "text": "Thailand has an average Community Reception Index (CRI) of 73.3 out of 100 (Strongly Welcoming). Board of Investment (BOI) offers up to 8-year corporate tax exemptions and Eastern Economic Corridor siting, attracting multibillion AWS, Google, and Microsoft regions."}}, {"@type": "Question", "name": "How can I find the closest data center to my address in Thailand?", "acceptedAnswer": {"@type": "Answer", "text": "Open the interactive DataCentersInfo map and enter any street address, city, or postal code in Thailand to rank the nearest mapped facilities by distance in miles or kilometers."}}]}]}</script>
   <style>
 :root {
   --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
@@ -55,6 +61,10 @@ h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 
 .region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
 .region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
 .region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.faq-list { margin: 0; }
+.faq-list dt { font-weight: 700; font-size: 14.5px; color: var(--ink); margin-top: 14px; }
+.faq-list dt:first-child { margin-top: 0; }
+.faq-list dd { margin: 5px 0 0; font-size: 14px; color: #374151; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
 th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -72,6 +82,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
       <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta cta-outline" href="/about/">About &amp; FAQ</a>
         <a class="cta" href="/">Open Interactive Map &rarr;</a>
       </div>
     </header>
@@ -205,9 +216,66 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
           </table>
         </section>
         
+        <section class="card">
+          <h2>Frequently Asked Questions</h2>
+          <dl class="faq-list"><dt>How many data centers are in Thailand?</dt><dd>DataCentersInfo currently tracks 32 operating, under-construction, proposed, or cancelled data centers in Thailand (0 in resistant areas and 32 in welcoming areas). Notable operators include CS Loxinfo Public Company Limited, STTGDC, AIMS Data Centre Sdn Bhd, TCC Technology Co., Ltd.</dd><dt>What is the community reception and policy climate for data centers in Thailand?</dt><dd>Thailand has an average Community Reception Index (CRI) of 73.3 out of 100 (Strongly Welcoming). Board of Investment (BOI) offers up to 8-year corporate tax exemptions and Eastern Economic Corridor siting, attracting multibillion AWS, Google, and Microsoft regions.</dd><dt>How can I find the closest data center to my address in Thailand?</dt><dd>Open the interactive DataCentersInfo map and enter any street address, city, or postal code in Thailand to rank the nearest mapped facilities by distance in miles or kilometers.</dd></dl>
+        </section>
+        <section class="card">
+          <h2>Other Asia-Pacific Data Center Markets</h2>
+          <div class="grid-links"><a class="region-card" href="/regions/india/">
+                  <div class="region-card-top">
+                    <span>India</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 72.4</span>
+                  </div>
+                  <div class="region-card-meta">182 sites</div>
+                </a><a class="region-card" href="/regions/indonesia/">
+                  <div class="region-card-top">
+                    <span>Indonesia</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 71.9</span>
+                  </div>
+                  <div class="region-card-meta">146 sites</div>
+                </a><a class="region-card" href="/regions/australia/">
+                  <div class="region-card-top">
+                    <span>Australia</span>
+                    <span style="color:#8e7f6d;font-family:var(--mono);font-size:12px">CRI 49.8</span>
+                  </div>
+                  <div class="region-card-meta">134 sites</div>
+                </a><a class="region-card" href="/regions/new-zealand/">
+                  <div class="region-card-top">
+                    <span>New Zealand</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 71.3</span>
+                  </div>
+                  <div class="region-card-meta">92 sites</div>
+                </a><a class="region-card" href="/regions/japan/">
+                  <div class="region-card-top">
+                    <span>Japan</span>
+                    <span style="color:#0f6b5d;font-family:var(--mono);font-size:12px">CRI 70.1</span>
+                  </div>
+                  <div class="region-card-meta">52 sites</div>
+                </a><a class="region-card" href="/regions/china/">
+                  <div class="region-card-top">
+                    <span>China</span>
+                    <span style="color:#238275;font-family:var(--mono);font-size:12px">CRI 61.7</span>
+                  </div>
+                  <div class="region-card-meta">47 sites</div>
+                </a><a class="region-card" href="/regions/malaysia/">
+                  <div class="region-card-top">
+                    <span>Malaysia</span>
+                    <span style="color:#238275;font-family:var(--mono);font-size:12px">CRI 58.7</span>
+                  </div>
+                  <div class="region-card-meta">37 sites</div>
+                </a><a class="region-card" href="/regions/south-korea/">
+                  <div class="region-card-top">
+                    <span>South Korea</span>
+                    <span style="color:#8e7f6d;font-family:var(--mono);font-size:12px">CRI 46.0</span>
+                  </div>
+                  <div class="region-card-meta">32 sites</div>
+                </a></div>
+        </section>
+        
     <footer>
       <span>Built by <a href="https://github.com/JohnBendfeldt" style="font-weight:600;text-decoration:none">John Bendfeldt</a> with Antigravity · DataCentersInfo.com</span>
-      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="/about/">About &amp; Methodology</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
     </footer>
   </div>
 </body>

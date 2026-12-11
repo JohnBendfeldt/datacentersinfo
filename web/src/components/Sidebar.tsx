@@ -944,15 +944,21 @@ export function Sidebar({
             >
               John Bendfeldt
             </a>{' '}
-            with Antigravity
+            <span className="credit-extra">with Antigravity</span>
           </span>
-          <a
-            href="https://github.com/JohnBendfeldt/datacentersinfo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open Source
-          </a>
+          <span className="sidebar-footer-links">
+            <a href="/regions/">Regions</a>
+            <span aria-hidden="true">·</span>
+            <a href="/about/">About</a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/JohnBendfeldt/datacentersinfo"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Code
+            </a>
+          </span>
         </footer>
       </aside>
     </>

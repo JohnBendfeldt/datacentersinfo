@@ -3,15 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>Data Centers in Minnesota (MN): Map, Moratoriums &amp; CRI | DataCentersInfo</title>
   <meta name="description" content="Map of 67 data centers and 28 civic actions in Minnesota (avg CRI 39.9/100), tax policy, polling, and nearest-address lookup." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://datacentersinfo.com/regions/us/minnesota/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://datacentersinfo.com/llms.txt" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="DataCentersInfo" />
   <meta property="og:title" content="Data Centers in Minnesota (MN): Map, Moratoriums &amp; CRI | DataCentersInfo" />
   <meta property="og:description" content="Map of 67 data centers and 28 civic actions in Minnesota (avg CRI 39.9/100), tax policy, polling, and nearest-address lookup." />
   <meta property="og:url" content="https://datacentersinfo.com/regions/us/minnesota/" />
   <meta property="og:image" content="https://datacentersinfo.com/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="DataCentersInfo Global Data Center Map and Resistant vs. Welcoming Heat Map" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Data Centers in Minnesota (MN): Map, Moratoriums &amp; CRI | DataCentersInfo" />
   <meta name="twitter:description" content="Map of 67 data centers and 28 civic actions in Minnesota (avg CRI 39.9/100), tax policy, polling, and nearest-address lookup." />
@@ -19,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Data Centers in Minnesota", "description": "Map of 67 data centers and 28 civic actions in Minnesota (avg CRI 39.9/100), tax policy, polling, and nearest-address lookup.", "url": "https://datacentersinfo.com/regions/us/minnesota/", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Dataset", "name": "Data Centers in Minnesota", "description": "Map of 67 data centers and 28 civic actions in Minnesota (avg CRI 39.9/100), tax policy, polling, and nearest-address lookup.", "url": "https://datacentersinfo.com/regions/us/minnesota/", "isAccessibleForFree": true, "spatialCoverage": "Minnesota, United States", "creator": {"@type": "Organization", "name": "DataCentersInfo", "url": "https://datacentersinfo.com"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Map", "item": "https://datacentersinfo.com/"}, {"@type": "ListItem", "position": 2, "name": "Regions", "item": "https://datacentersinfo.com/regions/"}, {"@type": "ListItem", "position": 3, "name": "United States", "item": "https://datacentersinfo.com/regions/united-states/"}, {"@type": "ListItem", "position": 4, "name": "Minnesota", "item": "https://datacentersinfo.com/regions/us/minnesota/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many data centers are in Minnesota?", "acceptedAnswer": {"@type": "Answer", "text": "DataCentersInfo tracks 67 mapped data centers in Minnesota (MN), spanning operating, under-construction, proposed, and cancelled sites. Major tracked operators include Tract, Google, Amazon / AWS, Oppidan."}}, {"@type": "Question", "name": "Are there data center moratoriums or community opposition in Minnesota?", "acceptedAnswer": {"@type": "Answer", "text": "We track 28 local civic actions and filings (8 moratoriums) in Minnesota, giving the state an average Community Reception Index of 39.9/100 (Leaning Resistant). Minnesota offers a data center sales tax exemption."}}, {"@type": "Question", "name": "How can I check if a data center is near my home in Minnesota?", "acceptedAnswer": {"@type": "Answer", "text": "Open the interactive DataCentersInfo map and enter your street address, city, or ZIP code in Minnesota to measure exact distances to the closest operating and proposed campuses."}}]}]}</script>
   <style>
 :root {
   --bg: #f2f0eb; --card: #ffffff; --subtle: #f7f5f0;
@@ -55,6 +61,10 @@ h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 
 .region-card:hover { border-color: rgba(20,24,31,.35); background: #fff; }
 .region-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; }
 .region-card-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.faq-list { margin: 0; }
+.faq-list dt { font-weight: 700; font-size: 14.5px; color: var(--ink); margin-top: 14px; }
+.faq-list dt:first-child { margin-top: 0; }
+.faq-list dd { margin: 5px 0 0; font-size: 14px; color: #374151; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hair); }
 th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -72,6 +82,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
       <a class="brand" href="/">DataCentersInfo<small>datacentersinfo.com · Global Data Center Atlas</small></a>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="cta cta-outline" href="/regions/">All Regions</a>
+        <a class="cta cta-outline" href="/about/">About &amp; FAQ</a>
         <a class="cta" href="/">Open Interactive Map &rarr;</a>
       </div>
     </header>
@@ -205,10 +216,66 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair);
             </tr></tbody>
           </table>
         </section>
+        <section class="card">
+          <h2>Frequently Asked Questions</h2>
+          <dl class="faq-list"><dt>How many data centers are in Minnesota?</dt><dd>DataCentersInfo tracks 67 mapped data centers in Minnesota (MN), spanning operating, under-construction, proposed, and cancelled sites. Major tracked operators include Tract, Google, Amazon / AWS, Oppidan.</dd><dt>Are there data center moratoriums or community opposition in Minnesota?</dt><dd>We track 28 local civic actions and filings (8 moratoriums) in Minnesota, giving the state an average Community Reception Index of 39.9/100 (Leaning Resistant). Minnesota offers a data center sales tax exemption.</dd><dt>How can I check if a data center is near my home in Minnesota?</dt><dd>Open the interactive DataCentersInfo map and enter your street address, city, or ZIP code in Minnesota to measure exact distances to the closest operating and proposed campuses.</dd></dl>
+        </section>
+        <section class="card">
+          <h2>Explore Major U.S. Data Center States</h2>
+          <div class="grid-links"><a class="region-card" href="/regions/us/virginia/">
+              <div class="region-card-top">
+                <span>Virginia</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 32.0</span>
+              </div>
+              <div class="region-card-meta">335 sites · 90 actions</div>
+            </a><a class="region-card" href="/regions/us/texas/">
+              <div class="region-card-top">
+                <span>Texas</span>
+                <span style="color:#8e7f6d;font-family:var(--mono);font-size:12px">CRI 52.5</span>
+              </div>
+              <div class="region-card-meta">319 sites · 72 actions</div>
+            </a><a class="region-card" href="/regions/us/california/">
+              <div class="region-card-top">
+                <span>California</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 36.8</span>
+              </div>
+              <div class="region-card-meta">170 sites · 32 actions</div>
+            </a><a class="region-card" href="/regions/us/georgia/">
+              <div class="region-card-top">
+                <span>Georgia</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 41.1</span>
+              </div>
+              <div class="region-card-meta">144 sites · 77 actions</div>
+            </a><a class="region-card" href="/regions/us/ohio/">
+              <div class="region-card-top">
+                <span>Ohio</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 31.3</span>
+              </div>
+              <div class="region-card-meta">134 sites · 90 actions</div>
+            </a><a class="region-card" href="/regions/us/illinois/">
+              <div class="region-card-top">
+                <span>Illinois</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 34.1</span>
+              </div>
+              <div class="region-card-meta">108 sites · 35 actions</div>
+            </a><a class="region-card" href="/regions/us/arizona/">
+              <div class="region-card-top">
+                <span>Arizona</span>
+                <span style="color:#d95f36;font-family:var(--mono);font-size:12px">CRI 36.8</span>
+              </div>
+              <div class="region-card-meta">97 sites · 30 actions</div>
+            </a><a class="region-card" href="/regions/us/new-york/">
+              <div class="region-card-top">
+                <span>New York</span>
+                <span style="color:#b91c1c;font-family:var(--mono);font-size:12px">CRI 23.5</span>
+              </div>
+              <div class="region-card-meta">97 sites · 26 actions</div>
+            </a></div>
+        </section>
         
     <footer>
       <span>Built by <a href="https://github.com/JohnBendfeldt" style="font-weight:600;text-decoration:none">John Bendfeldt</a> with Antigravity · DataCentersInfo.com</span>
-      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
+      <span><a href="/">Interactive Map</a> · <a href="/regions/">Global Directory</a> · <a href="/about/">About &amp; Methodology</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/JohnBendfeldt/datacentersinfo">Open Source</a></span>
     </footer>
   </div>
 </body>
