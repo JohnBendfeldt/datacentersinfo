@@ -265,7 +265,7 @@ def generate_seo_pages(
           </table>
         </section>
         """
-        title = f"Data Centers in {c['country_name']} — Map & Community Reception Index | DataCentersInfo"
+        title = f"Data Centers in {c['country_name']}: Map & Community Reception Index | DataCentersInfo"
         desc = (
             f"Interactive map of {c['facility_count']} data centers in {c['country_name']} with "
             f"Community Reception Index ({c['avg_cri']:.1f}/100, {tier_lbl}), grid policy, local actions, and nearest-address distance lookup."
@@ -346,7 +346,7 @@ def generate_seo_pages(
           </table>
         </section>
         """
-        title = f"Data Centers in {st['state_name']} ({st['state']}) — Map, Moratoriums & CRI | DataCentersInfo"
+        title = f"Data Centers in {st['state_name']} ({st['state']}): Map, Moratoriums & CRI | DataCentersInfo"
         desc = (
             f"Map of {st['facility_count']} data centers and {st['actions_count']} civic actions in {st['state_name']} "
             f"(avg CRI {st['avg_cri']:.1f}/100), tax policy, polling, and nearest-address lookup."

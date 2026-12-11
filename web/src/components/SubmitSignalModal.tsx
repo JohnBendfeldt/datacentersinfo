@@ -147,7 +147,7 @@ export function SubmitSignalModal({ facility, onClose }: SubmitSignalModalProps)
           <div>
             <h2 id="submit-signal-title">Submit a Community Signal</h2>
             <div className="drawer-meta-line">
-              <span>Help keep datacentersinfo.com accurate across all 140+ countries</span>
+              <span>Help keep datacentersinfo.com up to date</span>
             </div>
           </div>
           <button
@@ -255,7 +255,7 @@ export function SubmitSignalModal({ facility, onClose }: SubmitSignalModalProps)
               disabled={submitting}
             >
               <Send size={13} />
-              <span>{submitting ? 'Submitting…' : 'Submit Verified Signal'}</span>
+              <span>{submitting ? 'Submitting…' : 'Submit Report'}</span>
               <ExternalLink size={12} />
             </button>
             <button

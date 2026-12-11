@@ -541,7 +541,7 @@
     "petition_url": null,
     "petition_signatures": null,
     "summary": "Demonstrators rallied at Piazza della Scala in Milan on Oct 10, 2026 protesting rapid uncoordinated data center proliferation across Lombardy farmland and power substations.",
-    "sources": [{"title": "Opposition to AI Data Centers — Milan Oct 2026", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
+    "sources": [{"title": "Opposition to AI Data Centers (Milan, Oct 2026)", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
     "stance_score": -0.64,
     "data_source": "Global Civic Tracker (curated public records)"
   },
@@ -567,7 +567,7 @@
     "petition_url": "https://stopdirtydatacentres.eu/",
     "petition_signatures": null,
     "summary": "Finnish authorities halted work at two Google data center development sites following woodland clearance ahead of completed environmental assessments, alongside Nov 2026 protests in Helsinki.",
-    "sources": [{"title": "European Protests Call for Moratorium — OneStop ESG Nov 2026", "url": "https://onestopesg.com/esg-news/europe-ai-data-centre-protests"}],
+    "sources": [{"title": "European Protests Call for Moratorium (OneStop ESG, Nov 2026)", "url": "https://onestopesg.com/esg-news/europe-ai-data-centre-protests"}],
     "stance_score": -0.52,
     "data_source": "Global Civic Tracker (curated public records)"
   },
@@ -723,7 +723,7 @@
     "petition_url": null,
     "petition_signatures": null,
     "summary": "Following state approvals for 6.5 GW of AI data centers including a 1 GW Google campus, Green Visakha held a Sept 6, 2026 People's Convention demanding a moratorium over coastal land, water, and transparency concerns.",
-    "sources": [{"title": "Opposition to AI Data Centers — Visakhapatnam Sept 2026", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
+    "sources": [{"title": "Opposition to AI Data Centers (Visakhapatnam, Sept 2026)", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
     "stance_score": -0.62,
     "data_source": "Global Civic Tracker (curated public records)"
   },
@@ -905,7 +905,7 @@
     "petition_url": null,
     "petition_signatures": null,
     "summary": "Following three city council ordinances, Monterey Park residents voted 90% in favor of banning new data center development in June 2026.",
-    "sources": [{"title": "Opposition to AI Data Centers — 2026 Municipal Actions", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
+    "sources": [{"title": "Opposition to AI Data Centers (2026 Municipal Actions)", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
     "stance_score": -0.95,
     "data_source": "2026 Local Ballot & Civic Tracker"
   },
@@ -931,7 +931,7 @@
     "petition_url": null,
     "petition_signatures": null,
     "summary": "Voters in Port Washington approved one of the first local U.S. ballot referendums restricting data center construction on April 8, 2026.",
-    "sources": [{"title": "Opposition to AI Data Centers — Port Washington 2026", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
+    "sources": [{"title": "Opposition to AI Data Centers (Port Washington, 2026)", "url": "https://en.wikipedia.org/wiki/Opposition_to_AI_data_centers"}],
     "stance_score": -0.9,
     "data_source": "2026 Local Ballot & Civic Tracker"
   },

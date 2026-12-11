@@ -129,7 +129,7 @@
         "country": "ES",
         "severity": "extremely_high",
         "severity_label": "Extremely High (>80% withdrawal)",
-        "detail": "Drought-exposed Iberian basins hosting multi-GW Madrid, Talavera, and Aragón expansions—focus of 'Tu Nube Seca Mi Río' protests."
+        "detail": "Drought-exposed Iberian basins hosting multi-GW Madrid, Talavera, and Aragón expansions, focus of 'Tu Nube Seca Mi Río' protests."
       },
       "geometry": {
         "type": "Polygon",
@@ -269,7 +269,7 @@
       "properties": {
         "id": "grid-pjm-nova-midatlantic",
         "layer": "grid_corridor",
-        "name": "PJM Interconnection — Data Center Alley & Mid-Atlantic",
+        "name": "PJM Interconnection (Data Center Alley & Mid-Atlantic)",
         "country": "US",
         "operator": "PJM / Dominion Energy",
         "severity": "critical",
@@ -307,7 +307,7 @@
         "country": "US",
         "operator": "Southern Co. / Duke Energy",
         "severity": "constrained",
-        "severity_label": "Constrained — New Large-Load Tariffs",
+        "severity_label": "Constrained: New Large-Load Tariffs",
         "detail": "Multi-GW metro Atlanta & Charlotte buildout triggered PSC ratepayer protection tariffs and county siting moratoriums."
       },
       "geometry": {
@@ -426,7 +426,7 @@
         "country": "JP",
         "operator": "TEPCO Power Grid",
         "severity": "constrained",
-        "severity_label": "Rapid AI Load Growth — Substation Expansion",
+        "severity_label": "Rapid AI Load Growth: Substation Expansion",
         "detail": "Intense hyperscale concentration in Inzai & West Tokyo driving multi-billion yen TEPCO substation upgrades and Hokkaido decentralization."
       },
       "geometry": {

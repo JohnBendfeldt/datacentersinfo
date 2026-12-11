@@ -35,36 +35,37 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
 
         <div className="modal-body">
           <p style={{ marginTop: 0 }}>
-            <strong>DataCentersInfo</strong> centralizes open global data center locations, local civic actions,
-            national &amp; U.S. state regulatory policies, verified public opinion polls, Reddit discussions, and local
-            journalism into a neutral <strong>0–100 Community Reception Index</strong> where <strong>0</strong> signals
-            strong local resistance, <strong>50</strong> signals mixed or contested conditions, and <strong>100</strong>{' '}
-            signals a strongly welcoming environment.
+            <strong>DataCentersInfo</strong> brings together global data center locations, local civic actions,
+            national and U.S. state policies, public opinion polls, Reddit discussions, and local reporting into a
+            <strong> 0–100 Community Reception Index</strong>. Scores near <strong>0</strong> reflect strong local
+            opposition, <strong>50</strong> reflects mixed or contested conditions, and scores near{' '}
+            <strong>100</strong> reflect a welcoming environment.
           </p>
 
-          <h3>Four Transparent Pillars</h3>
+          <h3>How the Score Works</h3>
           <ul>
             <li>
               <strong>Local Activism &amp; Civic Actions (35%):</strong> Distance-weighted matching (within 25 miles /
-              40 km) of municipal moratoriums, grid connection freezes, zoning denials/approvals, lawsuits, petitions,
-              and opposition groups from <em>DataCenterTracker.org</em> (CC BY 4.0) plus curated international filings
-              across Europe, Latin America, Asia-Pacific, and MENA.
+              40 km) of municipal moratoriums, grid connection freezes, zoning votes, lawsuits, petitions, and local
+              opposition groups from <em>DataCenterTracker.org</em> (CC BY 4.0) alongside international filings across
+              Europe, Latin America, Asia-Pacific, and MENA.
             </li>
             <li>
-              <strong>Legislation &amp; Policy (25%):</strong> 46 national data center regulatory &amp; grid-policy
-              profiles (EU, UK, Ireland, Netherlands, Germany, Nordics, APAC, LATAM, MENA) combined with full 50-state
-              U.S. tax-exemption and legislative tracking.
+              <strong>Legislation &amp; Policy (25%):</strong> 46 national regulatory and grid-policy profiles (EU,
+              UK, Ireland, Netherlands, Germany, Nordics, APAC, LATAM, MENA) plus full 50-state U.S. tax-exemption and
+              legislative tracking.
             </li>
             <li>
-              <strong>Public Opinion Polling (20%):</strong> Verified 2025–2026 international, European, national, and
-              U.S. state surveys (Pew Global 25-nation survey, UK Telehouse, Savanta/Beyond Fossil Fuels EU poll,
-              Gallup, Annenberg, Change Research, Economist/YouGov, UT Texas, WaPo/Schar, VCU, CSG). Regional or global
-              baselines are transparently labeled and down-weighted to 12%.
+              <strong>Public Opinion Polling (20%):</strong> 2025–2026 international, European, national, and U.S.
+              state surveys (Pew Global 25-nation AI survey, UK Telehouse, Savanta/Beyond Fossil Fuels EU poll, CBS
+              2026 National Exit Poll, Gallup, Annenberg, Change Research, Economist/YouGov, UT Texas, WaPo/Schar,
+              Virginia LCV/PPP, Marquette, CSG). Regional or global baselines are labeled clearly and down-weighted to
+              12%.
             </li>
             <li>
-              <strong>Popular Sentiment — Reddit, Complaints &amp; News (20%):</strong> Automated ingestion across 45+
-              U.S. and international subreddits and 40 global news markets, classified by transparent lexicons covering
-              grid/energy bills, water &amp; aquifers, noise/light, land use, transparency, and local investment.
+              <strong>Public Sentiment: Reddit, Complaints &amp; News (20%):</strong> Automated collection across 45+
+              U.S. and international subreddits and 40 global news markets, scored with open keyword rules covering
+              power bills, water use, noise, land use, transparency, and local investment.
             </li>
           </ul>
 
@@ -107,7 +108,7 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
               contributors under ODbL 1.0)
             </li>
             <li>
-              <strong>DataCenterTracker.org</strong> (CC BY 4.0) + curated international regulatory &amp; news records
+              <strong>DataCenterTracker.org</strong> (CC BY 4.0) + tracked international regulatory &amp; news records
             </li>
           </ul>
 
@@ -122,7 +123,7 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
             >
               John Bendfeldt
             </a>{' '}
-            (built with Antigravity) as a free, open civic resource — alongside other free projects like{' '}
+            (built with Antigravity) as a free, open civic resource, alongside other free projects like{' '}
             <a
               href="https://basiclanguage.school"
               target="_blank"
