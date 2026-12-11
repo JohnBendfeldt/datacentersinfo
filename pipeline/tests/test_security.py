@@ -258,3 +258,71 @@ def test_api_submission_rate_limit_and_post_cors(tmp_path: Path, monkeypatch):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_root_index_seo_shell_and_static_crawl_assets():
+    import re
+
+    repo_root = Path(__file__).resolve().parents[2]
+    web_dir = repo_root / "web"
+    pub_dir = web_dir / "public"
+    index_html = (web_dir / "index.html").read_text(encoding="utf-8")
+
+    # Non-empty semantic pre-rendered shell, scrollable wrapper, and noscript fallback
+    assert "<main>" in index_html
+    assert "<h1" in index_html
+    assert "<noscript>" in index_html
+    assert "overflow-y:auto" in index_html
+    assert 'href="/regions/"' in index_html
+    assert 'href="/about/"' in index_html
+
+    # Open Graph & Twitter card metadata
+    for required_meta in (
+        'property="og:title"',
+        'property="og:description"',
+        'property="og:image"',
+        'name="twitter:card"',
+        'name="twitter:image:alt"',
+        'rel="canonical"',
+    ):
+        assert required_meta in index_html, f"Missing {required_meta} in web/index.html"
+
+    # Valid JSON-LD structured data and no inline executable scripts (CSP compliance)
+    ld_matches = re.findall(
+        r'<script\s+type="application/ld\+json">(.*?)</script>',
+        index_html,
+        flags=re.DOTALL,
+    )
+    assert len(ld_matches) == 1
+    ld_data = json.loads(ld_matches[0])
+    graph_types = {node.get("@type") for node in ld_data.get("@graph", [])}
+    assert {"WebSite", "WebApplication", "Dataset", "FAQPage"}.issubset(graph_types)
+
+    for tag in re.findall(r"<script\b[^>]*>", index_html):
+        assert 'type="application/ld+json"' in tag or "src=" in tag, (
+            f"Unexpected inline executable script in web/index.html: {tag}"
+        )
+
+    # Every pre-rendered /regions/... and /about/ link resolves to an existing static page
+    internal_hrefs = set(re.findall(r'href="(/(?:regions|about)/[^"]*)"', index_html))
+    assert len(internal_hrefs) >= 10
+    for href in internal_hrefs:
+        target = pub_dir / href.strip("/") / "index.html"
+        assert target.exists(), f"Broken static link in web/index.html: {href}"
+
+    # robots.txt and sitemap.xml exist and every sitemap URL resolves
+    robots_txt = (pub_dir / "robots.txt").read_text(encoding="utf-8")
+    assert "Sitemap: https://datacentersinfo.com/sitemap.xml" in robots_txt
+
+    sitemap_root = ET.fromstring((pub_dir / "sitemap.xml").read_text(encoding="utf-8"))
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    locs = [el.text for el in sitemap_root.findall(".//s:loc", ns) if el.text]
+    assert "https://datacentersinfo.com/" in locs
+    assert "https://datacentersinfo.com/regions/" in locs
+    assert "https://datacentersinfo.com/about/" in locs
+    for loc in locs:
+        rel = loc.replace("https://datacentersinfo.com", "")
+        if rel == "/":
+            continue
+        assert (pub_dir / rel.strip("/") / "index.html").exists(), f"Missing sitemap target: {loc}"
+

@@ -31,6 +31,7 @@
       content="7,000+ data centers across 140+ countries · Nearest-address lookup · Resistant vs. Welcoming heat map · Local moratoriums &amp; open Community Reception Index."
     />
     <meta name="twitter:image" content="https://datacentersinfo.com/og-card.png" />
+    <meta name="twitter:image:alt" content="DataCentersInfo Global Data Center Map and Resistant vs. Welcoming Heat Map across 140+ countries" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -56,9 +57,15 @@
             "@id": "https://datacentersinfo.com/#app",
             "name": "DataCentersInfo: Global Data Center Map & Community Reception Index",
             "url": "https://datacentersinfo.com/",
+            "image": "https://datacentersinfo.com/og-card.png",
             "applicationCategory": "ReferenceApplication",
             "operatingSystem": "Web",
             "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
             "license": "https://github.com/JohnBendfeldt/datacentersinfo/blob/main/LICENSE",
             "author": {
               "@type": "Person",
@@ -158,76 +165,89 @@
   </head>
   <body>
     <div id="root">
-      <div style="max-width:960px;margin:0 auto;padding:36px 20px 64px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14181f;background:#f2f0eb;line-height:1.6;">
-        <header style="border-bottom:1px solid rgba(20,24,31,.12);padding-bottom:18px;margin-bottom:24px;">
-          <p style="margin:0 0 6px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#5a6372;">
-            DATACENTERSINFO.COM · OPEN-SOURCE GLOBAL INFRASTRUCTURE MAP
-          </p>
-          <h1 style="margin:0 0 10px;font-family:'Instrument Serif',Georgia,serif;font-size:40px;font-weight:400;line-height:1.1;">
-            DataCentersInfo: Global Data Center Map &amp; Near-Me Lookup
-          </h1>
-          <p style="margin:0;font-size:16px;color:#4a5260;max-width:72ch;">
-            Explore <strong>7,000+ operating, under-construction, proposed, and cancelled data centers</strong> across
-            <strong>140+ countries</strong>. Enter any address, city, or postal code to find the closest data centers near you,
-            switch between clustered markers and a <strong>Resistant vs. Welcoming</strong> heat map, and inspect local moratoriums,
-            water stress basins, grid bottleneck queues, public opinion polling, and Reddit/news discussions.
-          </p>
-          <nav aria-label="Primary links" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:600;">
-            <a href="/regions/" style="color:#0f6b5d;">Browse All Countries &amp; U.S. States &rarr;</a>
-            <a href="/about/" style="color:#14181f;">Methodology, Data Sources &amp; FAQ</a>
-            <a href="/llms.txt" style="color:#4a5260;">llms.txt</a>
-            <a href="https://github.com/JohnBendfeldt/datacentersinfo" style="color:#4a5260;">Open-Source GitHub</a>
-          </nav>
-        </header>
+      <div style="height:100%;overflow-y:auto;background:#f2f0eb;color:#14181f;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6;">
+        <div style="max-width:960px;margin:0 auto;padding:36px 20px 64px;">
+          <header style="border-bottom:1px solid rgba(20,24,31,.12);padding-bottom:18px;margin-bottom:24px;">
+            <p style="margin:0 0 6px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#5a6372;">
+              DATACENTERSINFO.COM · OPEN-SOURCE GLOBAL INFRASTRUCTURE MAP
+            </p>
+            <h1 style="margin:0 0 10px;font-family:'Instrument Serif',Georgia,serif;font-size:40px;font-weight:400;line-height:1.1;">
+              DataCentersInfo: Global Data Center Map &amp; Near-Me Lookup
+            </h1>
+            <p style="margin:0;font-size:16px;color:#4a5260;max-width:72ch;">
+              Explore <strong>7,000+ operating, under-construction, proposed, and cancelled data centers</strong> across
+              <strong>140+ countries</strong>. Enter any address, city, or postal code to find the closest data centers near you,
+              switch between clustered markers and a <strong>Resistant vs. Welcoming</strong> heat map, and inspect local moratoriums,
+              water stress basins, grid bottleneck queues, public opinion polling, and Reddit/news discussions.
+            </p>
+            <nav aria-label="Primary links" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:600;">
+              <a href="/regions/" style="color:#0f6b5d;">Browse All Countries &amp; U.S. States &rarr;</a>
+              <a href="/about/" style="color:#14181f;">Methodology, Data Sources &amp; FAQ</a>
+              <a href="/llms.txt" style="color:#4a5260;">llms.txt</a>
+              <a href="https://github.com/JohnBendfeldt/datacentersinfo" style="color:#4a5260;">Open-Source GitHub</a>
+            </nav>
+          </header>
 
-        <section style="margin-bottom:24px;">
-          <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 8px;">What You Can Explore</h2>
-          <ul style="margin:0;padding-left:20px;color:#374151;">
-            <li><strong>Find Data Centers Near Your Address:</strong> Geocode any worldwide address, ZIP code, or coordinates to rank the nearest hyperscale and colocation facilities by distance with 10/25/50-mile rings.</li>
-            <li><strong>Community Reception Index (CRI, 0–100):</strong> Source-cited scoring combining 1,500+ local moratoriums, zoning fights, and lawsuits (35%), national &amp; 50-state tax/grid policies (25%), verified public opinion polls (20%), and Reddit &amp; local news sentiment (20%).</li>
-            <li><strong>Physical &amp; Civic Map Overlays:</strong> Toggle WRI Aqueduct 4.0 water stress basins, major grid interconnection bottleneck corridors (PJM, ERCOT, EirGrid, TenneT, KEPCO, TEPCO), and geocoded civic actions.</li>
-            <li><strong>Crowdsourced Community Signals:</strong> Residents, researchers, and journalists can submit missing or proposed data centers, local hearings, and status corrections.</li>
-          </ul>
-        </section>
+          <main>
+            <noscript>
+              <p style="margin:0 0 22px;padding:12px 15px;border-radius:10px;background:#ffffff;border:1px solid rgba(20,24,31,.14);font-size:13.5px;color:#374151;">
+                <strong>Interactive map requires JavaScript:</strong> Enable JavaScript for the WebGL map, address distance lookup,
+                and heat map overlays, or explore all pre-rendered reports directly in the
+                <a href="/regions/" style="color:#0f6b5d;font-weight:600;">Global Data Center Directory</a> and
+                <a href="/about/" style="color:#14181f;font-weight:600;">Methodology &amp; FAQ</a>.
+              </p>
+            </noscript>
 
-        <section style="margin-bottom:24px;">
-          <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 8px;">Popular Regional Guides</h2>
-          <p style="margin:0;display:flex;flex-wrap:wrap;gap:10px;font-size:14px;">
-            <a href="/regions/united-states/">United States</a>
-            <a href="/regions/us/virginia/">Virginia</a>
-            <a href="/regions/us/texas/">Texas</a>
-            <a href="/regions/us/wisconsin/">Wisconsin</a>
-            <a href="/regions/us/ohio/">Ohio</a>
-            <a href="/regions/us/arizona/">Arizona</a>
-            <a href="/regions/us/georgia/">Georgia</a>
-            <a href="/regions/ireland/">Ireland</a>
-            <a href="/regions/germany/">Germany</a>
-            <a href="/regions/united-kingdom/">United Kingdom</a>
-            <a href="/regions/netherlands/">Netherlands</a>
-            <a href="/regions/canada/">Canada</a>
-            <a href="/regions/brazil/">Brazil</a>
-            <a href="/regions/singapore/">Singapore</a>
-            <a href="/regions/australia/">Australia</a>
-            <a href="/regions/japan/">Japan</a>
-            <a href="/regions/">All 168 Regional Guides &rarr;</a>
-          </p>
-        </section>
+            <section style="margin-bottom:24px;">
+              <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 8px;">What You Can Explore</h2>
+              <ul style="margin:0;padding-left:20px;color:#374151;">
+                <li><strong>Find Data Centers Near Your Address:</strong> Geocode any worldwide address, ZIP code, or coordinates to rank the nearest hyperscale and colocation facilities by distance with 10/25/50-mile rings.</li>
+                <li><strong>Community Reception Index (CRI, 0–100):</strong> Source-cited scoring combining 1,500+ local moratoriums, zoning fights, and lawsuits (35%), national &amp; 50-state tax/grid policies (25%), verified public opinion polls (20%), and Reddit &amp; local news sentiment (20%).</li>
+                <li><strong>Physical &amp; Civic Map Overlays:</strong> Toggle WRI Aqueduct 4.0 water stress basins, major grid interconnection bottleneck corridors (PJM, ERCOT, EirGrid, TenneT, KEPCO, TEPCO), and geocoded civic actions.</li>
+                <li><strong>Crowdsourced Community Signals:</strong> Residents, researchers, and journalists can submit missing or proposed data centers, local hearings, and status corrections.</li>
+              </ul>
+            </section>
 
-        <section>
-          <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 10px;">Frequently Asked Questions</h2>
-          <dl style="margin:0;color:#374151;">
-            <dt style="font-weight:700;color:#14181f;margin-top:10px;">How can I find data centers near my address?</dt>
-            <dd style="margin:4px 0 0;">Enter any street address, city, postal code, or coordinates into the search bar on DataCentersInfo.com (or tap the location button) to rank the closest operating, under-construction, and proposed data centers by distance in miles or kilometers, complete with 10, 25, and 50-mile radius rings.</dd>
-            <dt style="font-weight:700;color:#14181f;margin-top:10px;">Is DataCentersInfo open-source and community-contributed?</dt>
-            <dd style="margin:4px 0 0;">Yes. DataCentersInfo is a free, open-source civic transparency map powered by open datasets (PeeringDB, CAIDA, ATLAS, DOE/PNNL IM3/OpenStreetMap, DataCenterTracker, and WRI Aqueduct 4.0). Residents, researchers, and journalists can submit missing sites, local zoning hearings, moratorium votes, or corrections directly from the map.</dd>
-            <dt style="font-weight:700;color:#14181f;margin-top:10px;">What is the Community Reception Index (CRI)?</dt>
-            <dd style="margin:4px 0 0;">The Community Reception Index is a transparent 0 to 100 score showing whether local conditions around a data center are Resistant (0-43), Mixed (44-56), or Welcoming (57-100). It combines four source-cited pillars: local activism and moratoriums (35%), legislation and tax or grid policy (25%), public opinion polling (20%), and local Reddit and news sentiment (20%).</dd>
-            <dt style="font-weight:700;color:#14181f;margin-top:10px;">Does the map show proposed data centers, moratoriums, water stress, and grid bottlenecks?</dt>
-            <dd style="margin:4px 0 0;">Yes. You can filter facilities by status (Operating, Under Construction, Proposed, or Cancelled/Blocked) and toggle the Layers menu to overlay 1,500+ local civic actions and moratoriums, WRI Aqueduct 4.0 high and extreme water-stress basins, and major transmission grid bottleneck corridors across North America, Europe, and APAC.</dd>
-            <dt style="font-weight:700;color:#14181f;margin-top:10px;">How often is the data center map updated?</dt>
-            <dd style="margin:4px 0 0;">An automated open-source data pipeline refreshes facility locations, civic actions, Reddit discussions, local news coverage, and regional reports weekly, exporting updated GeoJSON, SQLite, and static regional pages.</dd>
-          </dl>
-        </section>
+            <section style="margin-bottom:24px;">
+              <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 8px;">Popular Regional Guides</h2>
+              <p style="margin:0;display:flex;flex-wrap:wrap;gap:10px;font-size:14px;">
+                <a href="/regions/united-states/">United States</a>
+                <a href="/regions/us/virginia/">Virginia</a>
+                <a href="/regions/us/texas/">Texas</a>
+                <a href="/regions/us/wisconsin/">Wisconsin</a>
+                <a href="/regions/us/ohio/">Ohio</a>
+                <a href="/regions/us/arizona/">Arizona</a>
+                <a href="/regions/us/georgia/">Georgia</a>
+                <a href="/regions/ireland/">Ireland</a>
+                <a href="/regions/germany/">Germany</a>
+                <a href="/regions/united-kingdom/">United Kingdom</a>
+                <a href="/regions/netherlands/">Netherlands</a>
+                <a href="/regions/canada/">Canada</a>
+                <a href="/regions/brazil/">Brazil</a>
+                <a href="/regions/singapore/">Singapore</a>
+                <a href="/regions/australia/">Australia</a>
+                <a href="/regions/japan/">Japan</a>
+                <a href="/regions/">All 168 Regional Guides &rarr;</a>
+              </p>
+            </section>
+
+            <section>
+              <h2 style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;font-weight:400;margin:0 0 10px;">Frequently Asked Questions</h2>
+              <dl style="margin:0;color:#374151;">
+                <dt style="font-weight:700;color:#14181f;margin-top:10px;">How can I find data centers near my address?</dt>
+                <dd style="margin:4px 0 0;">Enter any street address, city, postal code, or coordinates into the search bar on DataCentersInfo.com (or tap the location button) to rank the closest operating, under-construction, and proposed data centers by distance in miles or kilometers, complete with 10, 25, and 50-mile radius rings.</dd>
+                <dt style="font-weight:700;color:#14181f;margin-top:10px;">Is DataCentersInfo open-source and community-contributed?</dt>
+                <dd style="margin:4px 0 0;">Yes. DataCentersInfo is a free, open-source civic transparency map powered by open datasets (PeeringDB, CAIDA, ATLAS, DOE/PNNL IM3/OpenStreetMap, DataCenterTracker, and WRI Aqueduct 4.0). Residents, researchers, and journalists can submit missing sites, local zoning hearings, moratorium votes, or corrections directly from the map.</dd>
+                <dt style="font-weight:700;color:#14181f;margin-top:10px;">What is the Community Reception Index (CRI)?</dt>
+                <dd style="margin:4px 0 0;">The Community Reception Index is a transparent 0 to 100 score showing whether local conditions around a data center are Resistant (0-43), Mixed (44-56), or Welcoming (57-100). It combines four source-cited pillars: local activism and moratoriums (35%), legislation and tax or grid policy (25%), public opinion polling (20%), and local Reddit and news sentiment (20%).</dd>
+                <dt style="font-weight:700;color:#14181f;margin-top:10px;">Does the map show proposed data centers, moratoriums, water stress, and grid bottlenecks?</dt>
+                <dd style="margin:4px 0 0;">Yes. You can filter facilities by status (Operating, Under Construction, Proposed, or Cancelled/Blocked) and toggle the Layers menu to overlay 1,500+ local civic actions and moratoriums, WRI Aqueduct 4.0 high and extreme water-stress basins, and major transmission grid bottleneck corridors across North America, Europe, and APAC.</dd>
+                <dt style="font-weight:700;color:#14181f;margin-top:10px;">How often is the data center map updated?</dt>
+                <dd style="margin:4px 0 0;">An automated open-source data pipeline refreshes facility locations, civic actions, Reddit discussions, local news coverage, and regional reports weekly, exporting updated GeoJSON, SQLite, and static regional pages.</dd>
+              </dl>
+            </section>
+          </main>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

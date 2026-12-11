@@ -193,6 +193,7 @@ def _render_shell(
   <meta name="twitter:title" content="{safe_title}" />
   <meta name="twitter:description" content="{safe_desc}" />
   <meta name="twitter:image" content="{SITE_URL}/og-card.png" />
+  <meta name="twitter:image:alt" content="DataCentersInfo Global Data Center Map and Resistant vs. Welcoming Heat Map" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
