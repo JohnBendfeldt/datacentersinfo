@@ -818,7 +818,7 @@ export function Sidebar({
             with Antigravity
           </span>
           <a
-            href="https://github.com/JohnBendfeldt/us-datacenter-atlas"
+            href="https://github.com/JohnBendfeldt/datacentersinfo"
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -24,7 +24,7 @@ An open-source global data center atlas mapping **7,100+ data centers across 140
 ## Repository Layout
 
 ```text
-us-datacenter-atlas/
+datacentersinfo/
 ├── data/
 │   ├── schema.sql                # Canonical global SQLite schema (countries + U.S. states)
 │   ├── seed/                     # 46 country policies, 50-state policies, global/US civic actions, polls, landmarks

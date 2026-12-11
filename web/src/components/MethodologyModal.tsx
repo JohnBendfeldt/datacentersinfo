@@ -146,7 +146,7 @@ export function MethodologyModal({ metadata, onClose }: MethodologyModalProps) {
 
           <p style={{ marginBottom: 0 }}>
             <a
-              href="https://github.com/JohnBendfeldt/us-datacenter-atlas"
+              href="https://github.com/JohnBendfeldt/datacentersinfo"
               target="_blank"
               rel="noopener noreferrer"
               className="evidence-link"

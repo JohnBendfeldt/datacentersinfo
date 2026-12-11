@@ -17,7 +17,7 @@ const SIGNAL_LABELS: Record<SignalType, string> = {
   correction: 'Facility Status or Data Correction',
 };
 
-const GITHUB_REPO = 'https://github.com/JohnBendfeldt/us-datacenter-atlas';
+const GITHUB_REPO = 'https://github.com/JohnBendfeldt/datacentersinfo';
 
 export function SubmitSignalModal({ facility, onClose }: SubmitSignalModalProps) {
   const p = facility?.properties;
