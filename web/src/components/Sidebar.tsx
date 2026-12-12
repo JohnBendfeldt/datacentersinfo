@@ -110,7 +110,15 @@ export function Sidebar({
     typeof window !== 'undefined' ? window.innerWidth > 860 : true,
   );
   const dragStartYRef = useRef<number | null>(null);
+  const tabPaneRef = useRef<HTMLDivElement | null>(null);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
+
+  const selectTab = (next: ActiveTab) => {
+    setActiveTab(next);
+    if (tabPaneRef.current) {
+      tabPaneRef.current.scrollTop = 0;
+    }
+  };
 
   const activeFilterCount =
     (filters.query.trim() ? 1 : 0) +
@@ -123,6 +131,7 @@ export function Sidebar({
     e.preventDefault();
     if (addressText.trim()) {
       onSearchAddress(addressText.trim());
+      selectTab('facilities');
       if (mobileSheetState === 'peek') {
         onChangeMobileSheetState('half');
       }
@@ -132,7 +141,7 @@ export function Sidebar({
   const handleSheetTouchStart = (e: TouchEvent<HTMLElement>) => {
     if (typeof window === 'undefined' || window.innerWidth > 860) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('button:not(.sheet-grab-bar), input, select, a')) return;
+    if (target?.closest('button:not(.sheet-grab-bar):not(.sidebar-tab), input, select, a')) return;
     dragStartYRef.current = e.touches[0].clientY;
     setDragOffsetPx(0);
   };
@@ -140,6 +149,7 @@ export function Sidebar({
   const handleSheetTouchMove = (e: TouchEvent<HTMLElement>) => {
     if (dragStartYRef.current === null) return;
     const delta = e.touches[0].clientY - dragStartYRef.current;
+    if (Math.abs(delta) < 8 && dragOffsetPx === 0) return;
     setDragOffsetPx(Math.max(-140, Math.min(180, delta)));
   };
 
@@ -249,6 +259,7 @@ export function Sidebar({
       <aside
         className={`sidebar-rail ${collapsed ? 'collapsed' : ''} ${dragOffsetPx !== 0 ? 'dragging' : ''}`}
         data-sheet={mobileSheetState}
+        data-tab={activeTab}
         style={dragOffsetPx !== 0 ? { transform: `translateY(${dragOffsetPx * 0.4}px)` } : undefined}
         aria-label="Global data center explorer"
       >
@@ -310,18 +321,34 @@ export function Sidebar({
               >
                 <ChevronLeft size={16} />
               </button>
-              <button
-                id="btn-mobile-sheet-toggle"
-                type="button"
-                className="icon-btn mobile-sheet-toggle-btn"
-                onClick={() =>
-                  onChangeMobileSheetState(mobileSheetState === 'peek' ? 'half' : 'peek')
-                }
-                title={mobileSheetState === 'peek' ? 'Expand explorer' : 'Minimize to map view'}
-                aria-label={mobileSheetState === 'peek' ? 'Expand explorer' : 'Minimize to map view'}
-              >
-                {mobileSheetState === 'peek' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-              </button>
+              {mobileSheetState !== 'full' && (
+                <button
+                  id="btn-mobile-sheet-expand"
+                  type="button"
+                  className="icon-btn mobile-sheet-toggle-btn"
+                  onClick={() =>
+                    onChangeMobileSheetState(mobileSheetState === 'peek' ? 'half' : 'full')
+                  }
+                  title={mobileSheetState === 'peek' ? 'Expand explorer' : 'Expand to full screen'}
+                  aria-label={mobileSheetState === 'peek' ? 'Expand explorer' : 'Expand to full screen'}
+                >
+                  <ChevronUp size={16} />
+                </button>
+              )}
+              {mobileSheetState !== 'peek' && (
+                <button
+                  id="btn-mobile-sheet-toggle"
+                  type="button"
+                  className="icon-btn mobile-sheet-toggle-btn"
+                  onClick={() =>
+                    onChangeMobileSheetState(mobileSheetState === 'full' ? 'half' : 'peek')
+                  }
+                  title={mobileSheetState === 'full' ? 'Return to split view' : 'Minimize to map view'}
+                  aria-label={mobileSheetState === 'full' ? 'Return to split view' : 'Minimize to map view'}
+                >
+                  <ChevronDown size={16} />
+                </button>
+              )}
             </div>
           </div>
           <span className="brand-domain">
@@ -345,6 +372,7 @@ export function Sidebar({
                 onChange={(e) => onChangeAddressText(e.target.value)}
                 onFocus={() => {
                   if (typeof window !== 'undefined' && window.innerWidth <= 860 && mobileSheetState === 'peek') {
+                    selectTab('facilities');
                     onChangeMobileSheetState('half');
                   }
                 }}
@@ -375,7 +403,15 @@ export function Sidebar({
               id="btn-use-my-location"
               type="button"
               className="geo-locate-btn"
-              onClick={onUseBrowserLocation}
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth <= 860) {
+                  selectTab('facilities');
+                  if (mobileSheetState === 'peek') {
+                    onChangeMobileSheetState('half');
+                  }
+                }
+                onUseBrowserLocation();
+              }}
               title="Use my current location"
               aria-label="Use my current location"
             >
@@ -441,12 +477,18 @@ export function Sidebar({
         </section>
 
         {/* Tabs */}
-        <nav className="sidebar-tabs" aria-label="Explorer sections">
+        <nav
+          className="sidebar-tabs"
+          aria-label="Explorer sections"
+          onTouchStart={handleSheetTouchStart}
+          onTouchMove={handleSheetTouchMove}
+          onTouchEnd={handleSheetTouchEnd}
+        >
           <button
             id="tab-facilities"
             type="button"
             className={`sidebar-tab ${activeTab === 'facilities' ? 'active' : ''}`}
-            onClick={() => setActiveTab('facilities')}
+            onClick={() => selectTab('facilities')}
           >
             <MapPin size={13} />
             <span>{userLocation ? 'Closest' : 'Facilities'}</span>
@@ -455,7 +497,7 @@ export function Sidebar({
             id="tab-pulse"
             type="button"
             className={`sidebar-tab ${activeTab === 'pulse' ? 'active' : ''}`}
-            onClick={() => setActiveTab('pulse')}
+            onClick={() => selectTab('pulse')}
           >
             <MessageSquare size={13} />
             <span>Pulse</span>
@@ -464,13 +506,14 @@ export function Sidebar({
             id="tab-regions"
             type="button"
             className={`sidebar-tab ${activeTab === 'regions' ? 'active' : ''}`}
-            onClick={() => setActiveTab('regions')}
+            onClick={() => selectTab('regions')}
           >
             <Globe2 size={13} />
             <span>Regions</span>
           </button>
         </nav>
 
+        <div className="tab-scroll-pane" ref={tabPaneRef}>
         {/* TAB 1: FACILITIES / NEAREST */}
         {activeTab === 'facilities' && (
           <>
@@ -843,7 +886,7 @@ export function Sidebar({
                         className="state-row"
                         onClick={() => {
                           onSelectCountry(c);
-                          setActiveTab('facilities');
+                          selectTab('facilities');
                         }}
                       >
                         <div className="state-row-head">
@@ -886,7 +929,7 @@ export function Sidebar({
                         className="state-row"
                         onClick={() => {
                           onSelectState(st);
-                          setActiveTab('facilities');
+                          selectTab('facilities');
                         }}
                       >
                         <div className="state-row-head">
@@ -933,6 +976,7 @@ export function Sidebar({
             </div>
           </>
         )}
+        </div>
 
         <footer className="sidebar-credit-footer">
           <span>

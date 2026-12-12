@@ -610,6 +610,11 @@ a {
   font-weight: 700;
 }
 
+/* Tab Scroll Pane: transparent to flex layout on desktop, unified scroll container on mobile */
+.tab-scroll-pane {
+  display: contents;
+}
+
 /* Scrollable List Container */
 .sidebar-scroll {
   flex: 1;
@@ -2001,6 +2006,7 @@ a {
   .sidebar-rail[data-sheet='peek'] .preset-row,
   .sidebar-rail[data-sheet='peek'] .active-origin-bar,
   .sidebar-rail[data-sheet='peek'] .sidebar-tabs,
+  .sidebar-rail[data-sheet='peek'] .tab-scroll-pane,
   .sidebar-rail[data-sheet='peek'] .filter-strip,
   .sidebar-rail[data-sheet='peek'] .results-meta,
   .sidebar-rail[data-sheet='peek'] .sidebar-scroll,
@@ -2012,6 +2018,17 @@ a {
   .sidebar-rail[data-sheet='peek'] .address-section {
     border-bottom: none;
     padding-bottom: 12px;
+  }
+
+  /* Hide address search bar on Pulse & Regions tabs outside peek to reclaim ~86px */
+  .sidebar-rail:not([data-sheet='peek'])[data-tab='pulse'] .address-section,
+  .sidebar-rail:not([data-sheet='peek'])[data-tab='regions'] .address-section {
+    display: none;
+  }
+
+  /* Footer already links directly to /regions/ on mobile; skip redundant bottom banner */
+  .directory-link-row {
+    display: none;
   }
 
   .sheet-grab-bar {
@@ -2046,6 +2063,7 @@ a {
   .brand-header {
     padding: 0 14px 8px;
     gap: 2px;
+    flex-shrink: 0;
     touch-action: none;
   }
 
@@ -2064,6 +2082,7 @@ a {
 
   .address-section {
     padding: 8px 14px 8px;
+    flex-shrink: 0;
   }
 
   .address-input {
@@ -2092,6 +2111,8 @@ a {
 
   .sidebar-tabs {
     padding: 0 4px;
+    flex-shrink: 0;
+    touch-action: none;
   }
 
   .sidebar-tab {
@@ -2099,9 +2120,25 @@ a {
     font-size: 12.5px;
   }
 
+  /* Unified touch-scrollable tab body on mobile so filters + results scroll together cleanly */
+  .tab-scroll-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-scroll-pane::-webkit-scrollbar {
+    display: none;
+  }
+
   .filter-strip {
-    padding: 9px 14px;
-    gap: 7px;
+    padding: 8px 12px;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .compact-input,
@@ -2115,13 +2152,14 @@ a {
   }
 
   .results-meta {
-    padding: 6px 14px;
+    padding: 6px 12px;
+    flex-shrink: 0;
   }
 
   .sidebar-scroll {
-    padding: 8px 12px 12px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    flex: none;
+    overflow-y: visible;
+    padding: 8px 12px 14px;
   }
 
   .sidebar-scroll::-webkit-scrollbar,
@@ -2140,6 +2178,7 @@ a {
   .sidebar-credit-footer {
     padding: 6px 14px;
     font-size: 10.5px;
+    flex-shrink: 0;
   }
 
   /* Slide-Up Facility Detail Sheet with Dismiss Backdrop */
@@ -2221,6 +2260,19 @@ a {
 }
 
 @media (max-width: 400px) {
+  .brand-header-top h1 {
+    font-size: 19.5px;
+  }
+
+  .brand-actions {
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 31px;
+    height: 31px;
+  }
+
   .region-jump-btn {
     padding: 4px 6px;
     font-size: 10.5px;
