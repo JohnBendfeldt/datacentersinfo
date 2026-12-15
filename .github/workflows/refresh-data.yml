@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -36,14 +37,41 @@ jobs:
         run: |
           PYTHONPATH=pipeline/src python -m atlas_pipeline run --refresh
           python -c "import sqlite3; c=sqlite3.connect('data/processed/atlas.sqlite'); c.execute('PRAGMA wal_checkpoint(TRUNCATE);'); c.execute('PRAGMA journal_mode=DELETE;'); c.close()"
-      - name: Commit updated centralized datasets
+      - name: Open pull request with updated centralized datasets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "datacentersinfo-bot"
           git config user.email "bot@datacentersinfo.com"
           git add data/processed web/public/data web/public/regions web/public/about web/public/llms.txt web/public/sitemap.xml web/public/robots.txt
           if git diff --cached --quiet; then
             echo "No dataset changes to commit."
+            exit 0
+          fi
+
+          BRANCH="chore/weekly-data-refresh"
+          git checkout -B "$BRANCH"
+          git commit -m "chore(data): automated weekly global pipeline refresh"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          STATS=$(git diff --shortstat HEAD~1 | sed 's/^ *//')
+          BODY=$(cat <<EOF
+          Automated weekly refresh of the centralized global data center datasets, SQLite database, and generated regional/SEO pages.
+
+          - **Diff:** ${STATS}
+          - **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          EOF
+          )
+
+          EXISTING_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+            echo "Updated existing pull request #$EXISTING_PR."
           else
-            git commit -m "chore(data): automated weekly global pipeline refresh [skip ci]"
-            git push
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(data): automated weekly global pipeline refresh" \
+              --body "$BODY"
           fi
