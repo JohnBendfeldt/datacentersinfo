@@ -1,0 +1,20 @@
+{
+  "name": "us-datacenter-atlas",
+  "compatibility_date": "2026-12-11",
+  "build": {
+    "command": "npm --prefix web ci && npm --prefix web run build"
+  },
+  "assets": {
+    "directory": "./web/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "preview_urls": true,
+  "previews": {}
+}
