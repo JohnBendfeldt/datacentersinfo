@@ -315,14 +315,18 @@ STATUS_RANK = {
 
 
 def sanitize_http_url(raw: str | None) -> str | None:
-    """Allow only valid http:// or https:// URLs with a hostname; reject javascript:/data: schemes."""
+    """Allow only valid http:// or https:// URLs with a hostname; reject javascript:/data: schemes, credentials, whitespace, and control chars."""
     if not raw or not isinstance(raw, str):
         return None
+    if any(ord(ch) <= 0x1F or ord(ch) == 0x7F for ch in raw):
+        return None
     cleaned = raw.strip()
-    if not cleaned:
+    if not cleaned or any(ch.isspace() for ch in cleaned):
         return None
     parsed = urlparse(cleaned)
-    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+        return None
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
         return None
     return cleaned[:500]
 

@@ -13,14 +13,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh-data:
+  build-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Install pipeline dependencies
@@ -37,6 +39,37 @@ jobs:
         run: |
           PYTHONPATH=pipeline/src python -m atlas_pipeline run --refresh
           python -c "import sqlite3; c=sqlite3.connect('data/processed/atlas.sqlite'); c.execute('PRAGMA wal_checkpoint(TRUNCATE);'); c.execute('PRAGMA journal_mode=DELETE;'); c.close()"
+      - name: Upload refreshed dataset artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: refreshed-datasets
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            data/processed
+            web/public/data
+            web/public/regions
+            web/public/about
+            web/public/llms.txt
+            web/public/sitemap.xml
+            web/public/robots.txt
+
+  create-pr:
+    needs: build-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Prepare clean output directories
+        run: rm -rf data/processed web/public/data web/public/regions web/public/about
+      - name: Download refreshed dataset artifacts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: refreshed-datasets
+          path: .
       - name: Open pull request with updated centralized datasets
         env:
           GH_TOKEN: ${{ github.token }}
