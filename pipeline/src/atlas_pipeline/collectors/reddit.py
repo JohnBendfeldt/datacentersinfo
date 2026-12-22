@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import email.utils
 import hashlib
+import json
 import logging
 import os
 import re
@@ -18,9 +19,18 @@ import requests
 from ..config import GLOBAL_SUBREDDITS, STATE_CENTROIDS, STATE_SUBREDDITS, US_STATES, USER_AGENT
 from ..normalize import sanitize_http_url
 from ..sentiment import classify_text
-from .http_cache import _cache_path, fetch_json, fetch_text, safe_parse_xml
+from .http_cache import (
+    MAX_RESPONSE_BYTES,
+    _cache_path,
+    _redact_text,
+    fetch_json,
+    fetch_text,
+    read_bounded_bytes,
+    safe_parse_xml,
+)
 
 logger = logging.getLogger(__name__)
+MAX_OAUTH_TOKEN_BYTES = 1 * 1024 * 1024  # 1 MB ceiling for OAuth token payload
 
 ARCTIC_SHIFT_SEARCH_URL = "https://arctic-shift.photon-reddit.com/api/posts/search"
 DC_RELEVANCE_RE = re.compile(
@@ -118,33 +128,50 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
 
     ua = os.environ.get("REDDIT_USER_AGENT", USER_AGENT)
     try:
-        auth_resp = requests.post(
+        with requests.post(
             "https://www.reddit.com/api/v1/access_token",
             auth=(client_id, client_secret),
             data={"grant_type": "client_credentials"},
             headers={"User-Agent": ua},
             timeout=15,
-        )
-        token = auth_resp.json().get("access_token")
+            stream=True,
+            allow_redirects=False,
+        ) as auth_resp:
+            if auth_resp.status_code != 200:
+                logger.warning("Reddit OAuth auth returned HTTP %s", auth_resp.status_code)
+                return []
+            auth_bytes = read_bounded_bytes(auth_resp, MAX_OAUTH_TOKEN_BYTES)
+            if auth_bytes is None:
+                logger.warning("Reddit OAuth auth response exceeded %d bytes", MAX_OAUTH_TOKEN_BYTES)
+                return []
+            auth_payload = json.loads(auth_bytes.decode("utf-8"))
+        token = auth_payload.get("access_token") if isinstance(auth_payload, dict) else None
         if not token:
             return []
     except Exception as exc:
-        logger.warning("Reddit OAuth auth failed: %s", exc)
+        logger.warning("Reddit OAuth auth failed: %s", _redact_text(str(exc)))
         return []
 
     items: list[dict[str, Any]] = []
     headers = {"Authorization": f"bearer {token}", "User-Agent": ua}
     for sub, country, state, city in _all_subreddit_targets():
         try:
-            resp = requests.get(
+            with requests.get(
                 f"https://oauth.reddit.com/r/{sub}/search",
                 params={"q": '"data center" OR "data centre"', "restrict_sr": "1", "sort": "new", "limit": limit_per_sub},
                 headers=headers,
                 timeout=15,
-            )
-            if resp.status_code != 200:
-                continue
-            for child in resp.json().get("data", {}).get("children", []):
+                stream=True,
+                allow_redirects=False,
+            ) as resp:
+                if resp.status_code != 200:
+                    continue
+                body_bytes = read_bounded_bytes(resp, MAX_RESPONSE_BYTES)
+                if body_bytes is None:
+                    logger.warning("Reddit OAuth response exceeded %d bytes for r/%s", MAX_RESPONSE_BYTES, sub)
+                    continue
+                payload = json.loads(body_bytes.decode("utf-8"))
+            for child in (payload.get("data") or {}).get("children", []):
                 post = child.get("data") or {}
                 title = (post.get("title") or "").strip()
                 body = (post.get("selftext") or "")[:400].strip()
@@ -177,7 +204,7 @@ def _collect_reddit_oauth(limit_per_sub: int = 8) -> list[dict[str, Any]]:
                     "topics": topics,
                 })
         except Exception as exc:
-            logger.debug("Reddit OAuth error for r/%s: %s", sub, exc)
+            logger.debug("Reddit OAuth error for r/%s: %s", sub, _redact_text(str(exc)))
     logger.info("Collected %d global Reddit posts via OAuth API", len(items))
     return items
 

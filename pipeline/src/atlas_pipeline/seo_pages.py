@@ -437,7 +437,7 @@ def generate_seo_pages(
         <h1>Data Centers in {html.escape(c['country_name'])}</h1>
         <p class="lead">
           Explore <strong>{c['facility_count']:,}</strong> tracked data centers in {html.escape(c['country_name'])} ({html.escape(c['region'])}),
-          with an average Community Reception Index (CRI) of <strong style="color:{color}">{c['avg_cri']:.1f}/100 ({tier_lbl})</strong>.
+          with an average Community Reception Index (CRI) of <strong style="color:{color}">{c['avg_cri']:.1f}/100 ({html.escape(tier_lbl)})</strong>.
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
           <a class="cta" href="{map_link}">View {html.escape(c['country_name'])} on Map &rarr;</a>
@@ -445,7 +445,7 @@ def generate_seo_pages(
         </div>
         <div class="metrics">
           <div class="metric"><div class="metric-val">{c['facility_count']:,}</div><div class="metric-lbl">Tracked Facilities</div></div>
-          <div class="metric"><div class="metric-val" style="color:{color}">{c['avg_cri']:.1f}</div><div class="metric-lbl">Avg CRI ({tier_lbl})</div></div>
+          <div class="metric"><div class="metric-val" style="color:{color}">{c['avg_cri']:.1f}</div><div class="metric-lbl">Avg CRI ({html.escape(tier_lbl)})</div></div>
           <div class="metric"><div class="metric-val" style="color:#b91c1c">{c['resistant_count']:,}</div><div class="metric-lbl">Resistant Sites</div></div>
           <div class="metric"><div class="metric-val" style="color:#0f6b5d">{c['welcoming_count']:,}</div><div class="metric-lbl">Welcoming Sites</div></div>
         </div>
@@ -583,7 +583,7 @@ def generate_seo_pages(
         <p class="lead">
           {st['facility_count']:,} mapped data centers and {st['actions_count']:,} local civic actions
           ({st['moratoriums_count']} moratoriums) in {html.escape(st['state_name'])}. Average Community Reception Index:
-          <strong style="color:{color}">{st['avg_cri']:.1f}/100 ({tier_lbl})</strong>.
+          <strong style="color:{color}">{st['avg_cri']:.1f}/100 ({html.escape(tier_lbl)})</strong>.
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
           <a class="cta" href="{map_link}">View {html.escape(st['state_name'])} on Map &rarr;</a>
@@ -591,7 +591,7 @@ def generate_seo_pages(
         </div>
         <div class="metrics">
           <div class="metric"><div class="metric-val">{st['facility_count']:,}</div><div class="metric-lbl">Tracked Facilities</div></div>
-          <div class="metric"><div class="metric-val" style="color:{color}">{st['avg_cri']:.1f}</div><div class="metric-lbl">Avg CRI ({tier_lbl})</div></div>
+          <div class="metric"><div class="metric-val" style="color:{color}">{st['avg_cri']:.1f}</div><div class="metric-lbl">Avg CRI ({html.escape(tier_lbl)})</div></div>
           <div class="metric"><div class="metric-val">{st['actions_count']:,}</div><div class="metric-lbl">Local Civic Actions</div></div>
           <div class="metric"><div class="metric-val">{tax_status}</div><div class="metric-lbl">Sales Tax Exemption</div></div>
         </div>

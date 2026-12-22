@@ -9,6 +9,7 @@ and live community sentiment filtering for datacentersinfo.com or third-party co
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
 import os
@@ -38,17 +39,32 @@ def _get_allowed_post_origins() -> set[str]:
     raw = os.environ.get("ATLAS_CORS_ORIGINS", "").strip()
     if not raw:
         return set(DEFAULT_ALLOWED_POST_ORIGINS)
-    return {item.strip().rstrip("/") for item in raw.split(",") if item.strip()}
+    return {
+        item.strip().rstrip("/")
+        for item in raw.split(",")
+        if item.strip() and item.strip() != "*"
+    }
+
+
+def _is_loopback_address(addr: str) -> bool:
+    try:
+        return ipaddress.ip_address(addr).is_loopback
+    except ValueError:
+        return False
 
 
 def sanitize_http_url(raw: object) -> str | None:
     if not isinstance(raw, str):
         return None
+    if any(ord(ch) <= 0x1F or ord(ch) == 0x7F for ch in raw):
+        return None
     cleaned = raw.strip()
-    if not cleaned:
+    if not cleaned or any(ch.isspace() for ch in cleaned):
         return None
     parsed = urlparse(cleaned)
-    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+        return None
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
         return None
     return cleaned[:500]
 
@@ -68,9 +84,15 @@ def _parse_finite_float(raw: object, lo: float, hi: float) -> float | None:
 class SlidingWindowRateLimiter:
     """Thread-safe in-memory per-IP rate limiter for write endpoints."""
 
-    def __init__(self, max_requests: int = 15, window_seconds: int = 600) -> None:
+    def __init__(
+        self,
+        max_requests: int = 15,
+        window_seconds: int = 600,
+        max_keys: int = 4096,
+    ) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.max_keys = max(1, max_keys)
         self._lock = threading.Lock()
         self._hits: dict[str, deque[float]] = {}
 
@@ -78,6 +100,13 @@ class SlidingWindowRateLimiter:
         ts = time.monotonic() if now is None else now
         cutoff = ts - self.window_seconds
         with self._lock:
+            if key not in self._hits and len(self._hits) >= self.max_keys:
+                stale = [k for k, dq in self._hits.items() if not dq or dq[-1] <= cutoff]
+                for k in stale:
+                    del self._hits[k]
+                while len(self._hits) >= self.max_keys:
+                    oldest_key = next(iter(self._hits))
+                    del self._hits[oldest_key]
             bucket = self._hits.setdefault(key, deque())
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
@@ -86,7 +115,7 @@ class SlidingWindowRateLimiter:
                 return False, retry_after
             bucket.append(ts)
             # Prune idle keys periodically to keep memory bounded
-            if len(self._hits) > 2048:
+            if len(self._hits) > min(2048, self.max_keys):
                 stale = [k for k, dq in self._hits.items() if not dq or dq[-1] <= cutoff]
                 for k in stale:
                     del self._hits[k]
@@ -121,12 +150,21 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
 
     def _resolve_post_cors_origin(self) -> str | None:
         allowed = _get_allowed_post_origins()
-        if "*" in allowed:
-            return "*"
         origin = (self.headers.get("Origin") or "").strip().rstrip("/")
-        if origin and origin in allowed:
+        if origin and origin != "*" and origin in allowed:
             return origin
         return None
+
+    def _resolve_client_ip(self) -> str:
+        peer_ip = self.client_address[0] if self.client_address else "unknown"
+        if os.environ.get("ATLAS_TRUST_CF_PROXY", "").strip() == "1" and _is_loopback_address(peer_ip):
+            cf_ip = (self.headers.get("CF-Connecting-IP") or "").strip()
+            if cf_ip:
+                try:
+                    return str(ipaddress.ip_address(cf_ip))
+                except ValueError:
+                    pass
+        return peer_ip
 
     def _send_security_headers(self, *, no_store: bool = False) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -167,8 +205,7 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             self.send_response(204)
             if cors_origin:
                 self.send_header("Access-Control-Allow-Origin", cors_origin)
-                if cors_origin != "*":
-                    self.send_header("Vary", "Origin")
+                self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self._send_security_headers(no_store=True)
@@ -183,6 +220,18 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:
+        try:
+            self._handle_post()
+        except Exception:
+            self.log_error("Unhandled exception during POST %s", self.path)
+            self._send_json(
+                500,
+                {"error": "Internal server error"},
+                cors_origin=None,
+                no_store=True,
+            )
+
+    def _handle_post(self) -> None:
         parsed = urlparse(self.path)
         cors_origin = self._resolve_post_cors_origin()
         if parsed.path != "/api/submissions":
@@ -193,6 +242,29 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
                 no_store=True,
             )
             return
+
+        raw_origin = self.headers.get("Origin")
+        if raw_origin is not None:
+            normalized_origin = raw_origin.strip().rstrip("/")
+            if not normalized_origin or normalized_origin not in _get_allowed_post_origins():
+                self._send_json(
+                    403,
+                    {"error": "Origin not allowed"},
+                    cors_origin=None,
+                    no_store=True,
+                )
+                return
+
+        content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            self._send_json(
+                415,
+                {"error": "Unsupported Media Type: expected application/json"},
+                cors_origin=cors_origin,
+                no_store=True,
+            )
+            return
+
         if not DB_PATH.exists():
             self._send_json(
                 503,
@@ -202,7 +274,7 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             )
             return
 
-        client_ip = self.client_address[0] if self.client_address else "unknown"
+        client_ip = self._resolve_client_ip()
         allowed, retry_after = SUBMISSION_RATE_LIMITER.allow(client_ip)
         if not allowed:
             self._send_json(
@@ -331,6 +403,13 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             conn.close()
 
     def do_GET(self) -> None:
+        try:
+            self._handle_get()
+        except Exception:
+            self.log_error("Unhandled exception during GET %s", self.path)
+            self._send_json(500, {"error": "Internal server error"}, no_store=True)
+
+    def _handle_get(self) -> None:
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
 
@@ -342,7 +421,10 @@ class AtlasAPIHandler(BaseHTTPRequestHandler):
             conn = get_db()
             try:
                 run = conn.execute("SELECT * FROM pipeline_runs ORDER BY id DESC LIMIT 1").fetchone()
-                self._send_json(200, {"status": "ok", "site": "datacentersinfo.com", "latest_run": dict(run) if run else None})
+                latest_run = dict(run) if run else None
+                if latest_run is not None:
+                    latest_run.pop("notes", None)
+                self._send_json(200, {"status": "ok", "site": "datacentersinfo.com", "latest_run": latest_run})
             finally:
                 conn.close()
             return

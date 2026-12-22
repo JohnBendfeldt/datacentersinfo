@@ -20,38 +20,59 @@ import requests
 from ..config import USER_AGENT
 from ..countries import normalize_country
 from ..normalize import RawFacility
-from .http_cache import _cache_path, fetch_json
+from .http_cache import MAX_RESPONSE_BYTES, _cache_path, fetch_json, read_bounded_bytes
 
 logger = logging.getLogger(__name__)
 
 PEERINGDB_GLOBAL_URL = "https://www.peeringdb.com/api/fac"
 CAIDA_PEERINGDB_ROOT = "https://publicdata.caida.org/datasets/peeringdb/"
+CAIDA_INDEX_MAX_BYTES = 2 * 1024 * 1024  # 2 MB cap for directory listings
+_CAIDA_DUMP_RE = re.compile(r'href="(peeringdb_2_dump_[A-Za-z0-9_.-]+\.json)"')
+
+
+def _extract_caida_dump_filenames(html_text: str) -> list[str]:
+    """Extract safe CAIDA PeeringDB dump filenames, rejecting traversal segments."""
+    return sorted(
+        fname
+        for fname in _CAIDA_DUMP_RE.findall(html_text)
+        if ".." not in fname
+    )
+
+
+def _fetch_caida_text(url: str, headers: dict[str, str], *, timeout: int = 15) -> str | None:
+    with requests.get(url, headers=headers, timeout=timeout, stream=True, allow_redirects=False) as resp:
+        if resp.status_code != 200:
+            return None
+        raw_bytes = read_bounded_bytes(resp, CAIDA_INDEX_MAX_BYTES)
+        if raw_bytes is None:
+            return None
+        return raw_bytes.decode(resp.encoding or "utf-8", errors="replace")
 
 
 def _fetch_from_caida_archive() -> dict[str, Any] | None:
     """Download the latest daily CAIDA PeeringDB JSON dump and extract only `fac` + `org_name`."""
     headers = {"User-Agent": USER_AGENT}
     try:
-        r_root = requests.get(CAIDA_PEERINGDB_ROOT, headers=headers, timeout=15)
-        if r_root.status_code != 200:
+        root_html = _fetch_caida_text(CAIDA_PEERINGDB_ROOT, headers, timeout=15)
+        if not root_html:
             return None
-        years = sorted(re.findall(r'href="(\d{4})/"', r_root.text))
+        years = sorted(re.findall(r'href="(\d{4})/"', root_html))
         if not years:
             return None
 
         dump_url: str | None = None
         for year in reversed(years[-2:]):
-            r_y = requests.get(f"{CAIDA_PEERINGDB_ROOT}{year}/", headers=headers, timeout=15)
-            if r_y.status_code != 200:
+            year_html = _fetch_caida_text(f"{CAIDA_PEERINGDB_ROOT}{year}/", headers, timeout=15)
+            if not year_html:
                 continue
-            months = sorted(re.findall(r'href="(\d{2})/"', r_y.text))
+            months = sorted(re.findall(r'href="(\d{2})/"', year_html))
             for month in reversed(months[-2:]):
-                r_m = requests.get(
-                    f"{CAIDA_PEERINGDB_ROOT}{year}/{month}/", headers=headers, timeout=15
+                month_html = _fetch_caida_text(
+                    f"{CAIDA_PEERINGDB_ROOT}{year}/{month}/", headers, timeout=15
                 )
-                if r_m.status_code != 200:
+                if not month_html:
                     continue
-                files = sorted(re.findall(r'href="(peeringdb_2_dump_[^"]+\.json)"', r_m.text))
+                files = _extract_caida_dump_filenames(month_html)
                 if files:
                     dump_url = f"{CAIDA_PEERINGDB_ROOT}{year}/{month}/{files[-1]}"
                     break
@@ -62,10 +83,14 @@ def _fetch_from_caida_archive() -> dict[str, Any] | None:
             return None
 
         logger.info("Fetching global PeeringDB facilities from CAIDA archive: %s", dump_url)
-        r_dump = requests.get(dump_url, headers=headers, timeout=90)
-        if r_dump.status_code != 200:
-            return None
-        raw = r_dump.json()
+        with requests.get(dump_url, headers=headers, timeout=90, stream=True, allow_redirects=False) as r_dump:
+            if r_dump.status_code != 200:
+                return None
+            dump_bytes = read_bounded_bytes(r_dump, MAX_RESPONSE_BYTES)
+            if dump_bytes is None:
+                logger.warning("CAIDA PeeringDB dump exceeded %d byte limit: %s", MAX_RESPONSE_BYTES, dump_url)
+                return None
+            raw = json.loads(dump_bytes.decode("utf-8"))
         orgs = {
             row.get("id"): row.get("name")
             for row in (raw.get("org", {}).get("data") or [])

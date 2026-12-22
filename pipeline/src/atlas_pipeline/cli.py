@@ -9,6 +9,7 @@ import sys
 
 from .collectors.atlas_github import collect_atlas_github
 from .collectors.civic_actions import collect_civic_actions, load_global_civic_actions
+from .collectors.http_cache import _redact_text
 from .collectors.im3 import collect_im3
 from .collectors.landmarks import collect_landmarks
 from .collectors.legislation import (
@@ -213,7 +214,13 @@ def run_full_pipeline(*, refresh: bool = False, offline_seed_only: bool = False)
         finish_pipeline_run(conn, run_id, status="completed")
         return metadata
     except Exception as exc:
-        finish_pipeline_run(conn, run_id, status="failed", notes=str(exc))
+        redacted_msg = _redact_text(str(exc))[:500]
+        finish_pipeline_run(
+            conn,
+            run_id,
+            status="failed",
+            notes=f"{type(exc).__name__}: {redacted_msg}",
+        )
         raise
     finally:
         conn.close()

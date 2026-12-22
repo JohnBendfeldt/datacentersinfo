@@ -126,6 +126,10 @@ export const REGION_CAMERAS: RegionCamera[] = [
   { id: 'mea', label: 'MEA', lng: 16.0, lat: 8.0, zoom: 2.3, mobileLng: 26.0, mobileLat: 4.0, mobileZoom: 1.55 },
 ];
 
+function isValidLatLng(lat: number, lon: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+}
+
 /** Geocode any worldwide street address, city, or postal code via Nominatim with Photon fallback. */
 export async function geocodeAddress(query: string): Promise<UserLocation | null> {
   const trimmed = query.trim();
@@ -136,7 +140,7 @@ export async function geocodeAddress(query: string): Promise<UserLocation | null
   if (coordMatch) {
     const lat = parseFloat(coordMatch[1]);
     const lng = parseFloat(coordMatch[2]);
-    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    if (isValidLatLng(lat, lng)) {
       return { lat, lng, label: `${lat.toFixed(4)}, ${lng.toFixed(4)}` };
     }
   }
@@ -158,14 +162,18 @@ export async function geocodeAddress(query: string): Promise<UserLocation | null
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
         const hit = data[0];
-        const parts = (hit.display_name || trimmed).split(',').map((s: string) => s.trim());
-        const shortLabel =
-          parts.length > 3 ? `${parts[0]}, ${parts[1]}, ${parts[parts.length - 1]}` : parts.join(', ');
-        return {
-          lat: parseFloat(hit.lat),
-          lng: parseFloat(hit.lon),
-          label: shortLabel || trimmed,
-        };
+        const lat = Number(hit?.lat);
+        const lon = Number(hit?.lon);
+        if (isValidLatLng(lat, lon)) {
+          const parts = String(hit.display_name || trimmed).split(',').map((s: string) => s.trim());
+          const shortLabel =
+            parts.length > 3 ? `${parts[0]}, ${parts[1]}, ${parts[parts.length - 1]}` : parts.join(', ');
+          return {
+            lat,
+            lng: lon,
+            label: shortLabel || trimmed,
+          };
+        }
       }
     }
   } catch {
@@ -179,11 +187,14 @@ export async function geocodeAddress(query: string): Promise<UserLocation | null
     if (res.ok) {
       const data = await res.json();
       const hit = (data.features || [])[0];
-      if (hit?.geometry?.coordinates) {
-        const [lng, lat] = hit.geometry.coordinates;
-        const p = hit.properties || {};
-        const label = [p.name, p.city || p.state, p.country].filter(Boolean).join(', ') || trimmed;
-        return { lat, lng, label };
+      if (Array.isArray(hit?.geometry?.coordinates) && hit.geometry.coordinates.length >= 2) {
+        const lon = Number(hit.geometry.coordinates[0]);
+        const lat = Number(hit.geometry.coordinates[1]);
+        if (isValidLatLng(lat, lon)) {
+          const p = hit.properties || {};
+          const label = [p.name, p.city || p.state, p.country].filter(Boolean).join(', ') || trimmed;
+          return { lat, lng: lon, label };
+        }
       }
     }
   } catch {

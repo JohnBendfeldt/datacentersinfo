@@ -74,13 +74,15 @@ const CLUSTER_CRI_COLOR_EXPR: maplibregl.ExpressionSpecification = [
   76, '#0F6B5D',
 ];
 
-function escapeHtml(str: string): string {
-  return str
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+function createStyledEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  styleText: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (styleText) el.style.cssText = styleText;
+  if (text !== undefined) el.textContent = text;
+  return el;
 }
 
 export function MapCanvas({
@@ -651,37 +653,60 @@ export function MapCanvas({
       if (!feat) return;
       const props = feat.properties || {};
       const coords = (feat.geometry as Point).coordinates as [number, number];
-      const cri = Number(props.cri ?? 50);
+      const rawCri = Number(props.cri ?? 50);
+      const cri = Number.isFinite(rawCri) ? rawCri : 50;
       const tierKey = String(props.tier || 'mixed') as keyof typeof CRI_LABELS;
       const statusKey = String(props.st || 'operating') as keyof typeof STATUS_LABELS;
       const color = getCriColor(cri);
-
-      let distHtml = '';
-      const loc = latestRef.current.userLocation;
-      if (loc) {
-        const d = haversineMiles(loc.lat, loc.lng, coords[1], coords[0]);
-        distHtml = `<div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;">${escapeHtml(formatDistance(d, latestRef.current.distanceUnit))} from your address</div>`;
-      }
 
       const locLine =
         props.cc === 'US'
           ? [props.city, props.state].filter(Boolean).join(', ')
           : [props.city, props.cname || props.cc].filter(Boolean).join(', ');
-      popup
-        .setLngLat(coords)
-        .setHTML(
-          `<div style="font-weight:700;font-size:13px;line-height:1.25;margin-bottom:3px;">${escapeHtml(String(props.name || 'Data Center'))}</div>
-           <div style="font-size:11.5px;opacity:0.78;margin-bottom:6px;">${escapeHtml(String(props.op || ''))}${locLine ? ' · ' + escapeHtml(locLine) : ''}</div>
-           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-             <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:${color};">
-               <span style="width:7px;height:7px;border-radius:50%;background:${color};display:inline-block;"></span>
-               CRI ${cri.toFixed(0)} · ${escapeHtml(CRI_LABELS[tierKey] || '')}
-             </span>
-           </div>
-           <div style="margin-top:3px;font-size:11px;opacity:0.7;">${escapeHtml(STATUS_LABELS[statusKey] || 'Operating')}${props.mw ? ` · ${Number(props.mw).toLocaleString()} MW` : ''}</div>
-           ${distHtml}`,
-        )
-        .addTo(map);
+
+      const root = document.createElement('div');
+      root.appendChild(
+        createStyledEl(
+          'div',
+          'font-weight:700;font-size:13px;line-height:1.25;margin-bottom:3px;',
+          String(props.name || 'Data Center'),
+        ),
+      );
+      const subText = `${String(props.op || '')}${locLine ? ` · ${locLine}` : ''}`;
+      root.appendChild(createStyledEl('div', 'font-size:11.5px;opacity:0.78;margin-bottom:6px;', subText));
+
+      const criRow = createStyledEl('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;');
+      const criBadge = createStyledEl(
+        'span',
+        'display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;',
+      );
+      criBadge.style.color = color;
+      const dot = createStyledEl('span', 'width:7px;height:7px;border-radius:50%;display:inline-block;');
+      dot.style.backgroundColor = color;
+      criBadge.appendChild(dot);
+      criBadge.appendChild(document.createTextNode(`CRI ${cri.toFixed(0)} · ${CRI_LABELS[tierKey] || ''}`));
+      criRow.appendChild(criBadge);
+      root.appendChild(criRow);
+
+      const mwValue = props.mw !== undefined && props.mw !== null && props.mw !== '' ? Number(props.mw) : Number.NaN;
+      const statusText = `${STATUS_LABELS[statusKey] || 'Operating'}${
+        Number.isFinite(mwValue) && mwValue > 0 ? ` · ${mwValue.toLocaleString()} MW` : ''
+      }`;
+      root.appendChild(createStyledEl('div', 'margin-top:3px;font-size:11px;opacity:0.7;', statusText));
+
+      const loc = latestRef.current.userLocation;
+      if (loc) {
+        const d = haversineMiles(loc.lat, loc.lng, coords[1], coords[0]);
+        root.appendChild(
+          createStyledEl(
+            'div',
+            'margin-top:4px;font-family:var(--font-mono);font-size:11px;opacity:0.85;',
+            `${formatDistance(d, latestRef.current.distanceUnit)} from your address`,
+          ),
+        );
+      }
+
+      popup.setLngLat(coords).setDOMContent(root).addTo(map);
     };
 
     const handlePointLeave = () => {
@@ -708,14 +733,31 @@ export function MapCanvas({
       if (!feat) return;
       const p = feat.properties || {};
       const coords = (feat.geometry as Point).coordinates as [number, number];
-      popup
-        .setLngLat(coords)
-        .setHTML(
-          `<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B91C1C;margin-bottom:2px;">Civic Action · ${escapeHtml(String(p.primary_type || '').replaceAll('_', ' '))}</div>
-           <div style="font-weight:700;font-size:12.5px;">${escapeHtml(String(p.jurisdiction || ''))}, ${escapeHtml(String(p.state || ''))}</div>
-           <div style="font-size:11.5px;opacity:0.8;margin-top:3px;">Outcome: <strong>${escapeHtml(String(p.outcome || 'pending'))}</strong>${p.date ? ` · ${escapeHtml(String(p.date))}` : ''}</div>`,
-        )
-        .addTo(map);
+
+      const root = document.createElement('div');
+      root.appendChild(
+        createStyledEl(
+          'div',
+          'font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B91C1C;margin-bottom:2px;',
+          `Civic Action · ${String(p.primary_type || '').replaceAll('_', ' ')}`,
+        ),
+      );
+      root.appendChild(
+        createStyledEl(
+          'div',
+          'font-weight:700;font-size:12.5px;',
+          `${String(p.jurisdiction || '')}, ${String(p.state || '')}`,
+        ),
+      );
+      const outcomeRow = createStyledEl('div', 'font-size:11.5px;opacity:0.8;margin-top:3px;');
+      outcomeRow.appendChild(document.createTextNode('Outcome: '));
+      outcomeRow.appendChild(createStyledEl('strong', '', String(p.outcome || 'pending')));
+      if (p.date) {
+        outcomeRow.appendChild(document.createTextNode(` · ${String(p.date)}`));
+      }
+      root.appendChild(outcomeRow);
+
+      popup.setLngLat(coords).setDOMContent(root).addTo(map);
     });
     map.on('mouseleave', 'civic-actions-layer', handlePointLeave);
 
@@ -735,15 +777,26 @@ export function MapCanvas({
       const isWater = p.layer === 'water_stress';
       const accent = isWater ? '#0284C7' : '#B45309';
       const badge = isWater ? 'Water Stress Basin (WRI Aqueduct)' : `Grid Bottleneck · ${String(p.operator || 'ISO/Grid')}`;
-      popup
-        .setLngLat(e.lngLat)
-        .setHTML(
-          `<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${accent};margin-bottom:2px;">${escapeHtml(badge)}</div>
-           <div style="font-weight:700;font-size:12.5px;margin-bottom:3px;">${escapeHtml(String(p.name || ''))}</div>
-           <div style="font-family:var(--font-mono);font-size:11px;font-weight:600;color:${accent};margin-bottom:4px;">${escapeHtml(String(p.severity_label || ''))}</div>
-           <div style="font-size:11.5px;opacity:0.82;line-height:1.4;">${escapeHtml(String(p.detail || ''))}</div>`,
-        )
-        .addTo(map);
+
+      const root = document.createElement('div');
+      const badgeEl = createStyledEl(
+        'div',
+        'font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;',
+        badge,
+      );
+      badgeEl.style.color = accent;
+      root.appendChild(badgeEl);
+      root.appendChild(createStyledEl('div', 'font-weight:700;font-size:12.5px;margin-bottom:3px;', String(p.name || '')));
+      const sevEl = createStyledEl(
+        'div',
+        'font-family:var(--font-mono);font-size:11px;font-weight:600;margin-bottom:4px;',
+        String(p.severity_label || ''),
+      );
+      sevEl.style.color = accent;
+      root.appendChild(sevEl);
+      root.appendChild(createStyledEl('div', 'font-size:11.5px;opacity:0.82;line-height:1.4;', String(p.detail || '')));
+
+      popup.setLngLat(e.lngLat).setDOMContent(root).addTo(map);
     };
 
     map.on('mousemove', 'impact-water-fill', handleImpactHover);

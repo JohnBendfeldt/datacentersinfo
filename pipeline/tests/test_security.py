@@ -25,16 +25,26 @@ from atlas_pipeline.seo_pages import _render_shell, _safe_json_ld  # noqa: E402
 
 
 def test_sanitize_http_url_rejects_dangerous_schemes():
-    assert sanitize_http_url("https://datacentersinfo.com/regions/") == "https://datacentersinfo.com/regions/"
-    assert sanitize_http_url("http://example.org/test") == "http://example.org/test"
-    assert sanitize_http_url("javascript:alert(1)") is None
-    assert sanitize_http_url("JAVASCRIPT:alert(document.cookie)") is None
-    assert sanitize_http_url("data:text/html,<script>alert(1)</script>") is None
-    assert sanitize_http_url("vbscript:msgbox(1)") is None
-    assert sanitize_http_url("file:///etc/passwd") is None
-    assert sanitize_http_url("not-a-url") is None
-    assert sanitize_http_url("") is None
-    assert sanitize_http_url(None) is None
+    for sanitizer in (sanitize_http_url, api_server.sanitize_http_url):
+        assert sanitizer("https://datacentersinfo.com/regions/") == "https://datacentersinfo.com/regions/"
+        assert sanitizer("http://example.org/test") == "http://example.org/test"
+        assert sanitizer("javascript:alert(1)") is None
+        assert sanitizer("JAVASCRIPT:alert(document.cookie)") is None
+        assert sanitizer("data:text/html,<script>alert(1)</script>") is None
+        assert sanitizer("vbscript:msgbox(1)") is None
+        assert sanitizer("file:///etc/passwd") is None
+        assert sanitizer("not-a-url") is None
+        assert sanitizer("") is None
+        assert sanitizer(None) is None
+        # L-4: reject credentialed URLs, control chars, and whitespace
+        assert sanitizer("https://user:pass@example.org/path") is None
+        assert sanitizer("https://user@example.org/path") is None
+        assert sanitizer("https://@example.org/path") is None
+        assert sanitizer("https://example.org/foo bar") is None
+        assert sanitizer("https://example.org/foo\tbar") is None
+        assert sanitizer("https://example.org/\x00evil") is None
+        assert sanitizer("https://example.org/a\r\nX-Injected: 1") is None
+        assert sanitizer("https://example.org/a\x7fb") is None
 
 
 def test_deduplication_strips_unsafe_website_and_source_urls():
@@ -137,6 +147,13 @@ def _start_test_api(tmp_path: Path, monkeypatch, *, max_reqs: int = 15):
         """,
         (now,),
     )
+    conn.execute(
+        """
+        INSERT INTO pipeline_runs (started_at, finished_at, status, facilities_count, notes)
+        VALUES (?, ?, 'completed', 1, 'internal secret debug note')
+        """,
+        (now, now),
+    )
     conn.commit()
     conn.close()
 
@@ -163,6 +180,9 @@ def test_api_security_headers_and_input_validation(tmp_path: Path, monkeypatch):
             assert "default-src 'none'" in (headers.get("content-security-policy") or "")
             assert "x-powered-by" not in headers
             assert "python" not in (headers.get("server") or "").lower()
+            health_body = json.loads(resp.read().decode("utf-8"))
+            assert health_body["latest_run"] is not None
+            assert "notes" not in health_body["latest_run"]
 
         # NaN / out-of-range / non-numeric query params must return 400 (never 500)
         for bad_qs in [
@@ -180,7 +200,7 @@ def test_api_security_headers_and_input_validation(tmp_path: Path, monkeypatch):
             urllib.request.urlopen(f"http://127.0.0.1:{port}/api/sentiment?limit=xyz", timeout=5)
         assert exc_info.value.code == 400
 
-        # Malicious POST payloads (non-object JSON, javascript: source_url, bad coords) return 400
+        # Malicious POST payloads (non-object JSON, javascript: source_url, credentialed URL, bad coords) return 400
         bad_bodies = [
             json.dumps(["not", "an", "object"]),
             json.dumps({
@@ -188,6 +208,12 @@ def test_api_security_headers_and_input_validation(tmp_path: Path, monkeypatch):
                 "location": "Ashburn, VA",
                 "details": "Testing javascript URI rejection in source_url.",
                 "source_url": "javascript:alert(1)",
+            }),
+            json.dumps({
+                "signal_type": "complaint",
+                "location": "Ashburn, VA",
+                "details": "Testing credentialed URL rejection in source_url.",
+                "source_url": "https://user:secret@example.org/report",
             }),
             json.dumps({
                 "signal_type": "complaint",
@@ -222,27 +248,66 @@ def test_api_submission_rate_limit_and_post_cors(tmp_path: Path, monkeypatch):
             "source_url": "https://example.org/zoning",
         }).encode("utf-8")
 
-        # Allowed origin gets echoed in Access-Control-Allow-Origin
+        # Allowed origin + application/json -> 201 and echoed Access-Control-Allow-Origin
         req1 = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/submissions",
             data=valid_body,
-            headers={"Content-Type": "application/json", "Origin": "https://datacentersinfo.com"},
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "Origin": "https://datacentersinfo.com",
+            },
             method="POST",
         )
         with urllib.request.urlopen(req1, timeout=5) as resp1:
             assert resp1.status == 201
             assert resp1.headers.get("Access-Control-Allow-Origin") == "https://datacentersinfo.com"
 
-        # Untrusted origin does NOT receive Access-Control-Allow-Origin on POST
-        req2 = urllib.request.Request(
+        # Untrusted origin is rejected with 403 Forbidden and no Access-Control-Allow-Origin
+        req_untrusted = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/submissions",
             data=valid_body,
             headers={"Content-Type": "application/json", "Origin": "https://evil.example"},
             method="POST",
         )
+        with pytest.raises(urllib.error.HTTPError) as exc_untrusted:
+            urllib.request.urlopen(req_untrusted, timeout=5)
+        assert exc_untrusted.value.code == 403
+        assert exc_untrusted.value.headers.get("Access-Control-Allow-Origin") is None
+
+        # Non-JSON Content-Type (e.g. text/plain CSRF bypass) is rejected with 415 Unsupported Media Type
+        req_text = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/submissions",
+            data=valid_body,
+            headers={"Content-Type": "text/plain", "Origin": "https://datacentersinfo.com"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_text:
+            urllib.request.urlopen(req_text, timeout=5)
+        assert exc_text.value.code == 415
+
+        # Wildcard '*' in ATLAS_CORS_ORIGINS is never honored for POST routes
+        monkeypatch.setenv("ATLAS_CORS_ORIGINS", "*")
+        req_wild = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/submissions",
+            data=valid_body,
+            headers={"Content-Type": "application/json", "Origin": "https://datacentersinfo.com"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_wild:
+            urllib.request.urlopen(req_wild, timeout=5)
+        assert exc_wild.value.code == 403
+        assert exc_wild.value.headers.get("Access-Control-Allow-Origin") is None
+        monkeypatch.delenv("ATLAS_CORS_ORIGINS", raising=False)
+
+        # Second valid submission succeeds (2/2)
+        req2 = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/submissions",
+            data=valid_body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
         with urllib.request.urlopen(req2, timeout=5) as resp2:
             assert resp2.status == 201
-            assert resp2.headers.get("Access-Control-Allow-Origin") is None
 
         # Third submission from same IP trips rate limit -> 429 + Retry-After
         req3 = urllib.request.Request(
@@ -258,6 +323,136 @@ def test_api_submission_rate_limit_and_post_cors(tmp_path: Path, monkeypatch):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_rate_limiter_max_keys_cap_evicts_oldest():
+    limiter = api_server.SlidingWindowRateLimiter(max_requests=5, window_seconds=600, max_keys=3)
+    for i in range(6):
+        ok, _ = limiter.allow(f"198.51.100.{i}", now=100.0 + i)
+        assert ok is True
+        assert len(limiter._hits) <= 3
+    assert set(limiter._hits.keys()) == {"198.51.100.3", "198.51.100.4", "198.51.100.5"}
+
+
+def test_api_unhandled_exception_returns_generic_500_without_traceback(tmp_path: Path, monkeypatch):
+    httpd, port = _start_test_api(tmp_path, monkeypatch, max_reqs=5)
+    try:
+        def _boom():
+            raise RuntimeError("sensitive_db_path=/var/lib/secret.sqlite")
+
+        monkeypatch.setattr(api_server, "get_db", _boom)
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5)
+        assert exc_info.value.code == 500
+        body = exc_info.value.read().decode("utf-8")
+        assert json.loads(body) == {"error": "Internal server error"}
+        assert "secret.sqlite" not in body
+        assert "Traceback" not in body
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_http_cache_redirect_ssrf_and_cross_origin_header_stripping(tmp_path: Path, monkeypatch):
+    from unittest.mock import MagicMock
+    from atlas_pipeline.collectors import http_cache
+
+    monkeypatch.setattr(http_cache, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(http_cache.time, "sleep", lambda _s: None)
+
+    def _fake_getaddrinfo(host, port, *_args, **_kwargs):
+        ip_map = {
+            "api.source.example": "93.184.216.34",
+            "cdn.other.example": "93.184.216.35",
+            "internal.evil.example": "169.254.169.254",
+            "private.evil.example": "10.0.0.5",
+        }
+        ip = ip_map.get(host, "127.0.0.1")
+        return [(2, 1, 6, "", (ip, port))]
+
+    monkeypatch.setattr(http_cache.socket, "getaddrinfo", _fake_getaddrinfo)
+
+    def _resp(status: int, body: bytes = b"ok", headers: dict[str, str] | None = None):
+        r = MagicMock()
+        r.status_code = status
+        r.headers = headers or {}
+        r.encoding = "utf-8"
+        r.iter_content.return_value = [body]
+        r.__enter__.return_value = r
+        r.__exit__.return_value = False
+        return r
+
+    # 1. Cross-origin HTTPS redirect strips Authorization and X-API-KEY
+    seen_calls: list[tuple[str, dict[str, str]]] = []
+    responses = [
+        _resp(302, b"", {"Location": "https://cdn.other.example/feed.json"}),
+        _resp(200, b'{"ok":true}'),
+    ]
+
+    def _mock_get(url, headers=None, **_kwargs):
+        seen_calls.append((url, dict(headers or {})))
+        return responses.pop(0)
+
+    monkeypatch.setattr(http_cache.requests, "get", _mock_get)
+    result = http_cache.fetch_text(
+        "https://api.source.example/start",
+        "redirect_strip_test",
+        refresh=True,
+        retries=1,
+        headers={"Authorization": "Bearer topsecret", "X-API-KEY": "apikey123"},
+    )
+    assert result == '{"ok":true}'
+    assert len(seen_calls) == 2
+    assert seen_calls[0][1]["Authorization"] == "Bearer topsecret"
+    assert seen_calls[0][1]["X-API-KEY"] == "apikey123"
+    assert "Authorization" not in seen_calls[1][1]
+    assert "X-API-KEY" not in seen_calls[1][1]
+
+    # 2. Redirect to link-local/metadata IP, private IP, loopback, or HTTP downgrade is blocked
+    for bad_location in [
+        "https://internal.evil.example/latest/meta-data/",
+        "https://private.evil.example/admin",
+        "https://127.0.0.1/secret",
+        "http://cdn.other.example/downgrade",
+    ]:
+        calls_bad = [_resp(302, b"", {"Location": bad_location})]
+        monkeypatch.setattr(http_cache.requests, "get", lambda *a, **k: calls_bad.pop(0))
+        blocked = http_cache.fetch_text(
+            "https://api.source.example/start",
+            "redirect_block_test",
+            refresh=True,
+            retries=1,
+        )
+        assert blocked is None
+
+
+def test_caida_filename_validation_and_reddit_oauth_status_guard(monkeypatch):
+    from unittest.mock import MagicMock
+    from atlas_pipeline.collectors import peeringdb, reddit
+
+    html_listing = """
+    <a href="peeringdb_2_dump_2026_12_01.json">ok</a>
+    <a href="peeringdb_2_dump_.._escape.json">bad traversal</a>
+    <a href="peeringdb_2_dump_2026/../../etc/passwd.json">bad slash</a>
+    <a href="peeringdb_2_dump_foo?bar=1.json">bad query</a>
+    <a href="peeringdb_2_dump_2026_12_02.json">ok newer</a>
+    """
+    files = peeringdb._extract_caida_dump_filenames(html_listing)
+    assert files == [
+        "peeringdb_2_dump_2026_12_01.json",
+        "peeringdb_2_dump_2026_12_02.json",
+    ]
+
+    # Reddit OAuth checks auth_resp.status_code == 200 before parsing JSON
+    monkeypatch.setenv("REDDIT_CLIENT_ID", "cid")
+    monkeypatch.setenv("REDDIT_CLIENT_SECRET", "csec")
+    bad_auth = MagicMock()
+    bad_auth.status_code = 401
+    bad_auth.iter_content.return_value = [b"<html>Unauthorized</html>"]
+    bad_auth.__enter__.return_value = bad_auth
+    bad_auth.__exit__.return_value = False
+    monkeypatch.setattr(reddit.requests, "post", lambda *a, **k: bad_auth)
+    assert reddit._collect_reddit_oauth() == []
 
 
 def test_root_index_seo_shell_and_static_crawl_assets():
