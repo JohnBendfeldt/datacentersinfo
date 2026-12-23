@@ -521,3 +521,89 @@ def test_root_index_seo_shell_and_static_crawl_assets():
             continue
         assert (pub_dir / rel.strip("/") / "index.html").exists(), f"Missing sitemap target: {loc}"
 
+
+def test_cloudflare_worker_canonical_redirects_and_security_headers():
+    """Verify Wrangler config and web/worker.mjs enforce canonical HTTPS apex redirects and security headers."""
+    import shutil
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parents[2]
+    root_wrangler = json.loads((repo_root / "wrangler.jsonc").read_text(encoding="utf-8"))
+    web_wrangler = json.loads((repo_root / "web" / "wrangler.jsonc").read_text(encoding="utf-8"))
+
+    assert root_wrangler["main"] == "./web/worker.mjs"
+    assert root_wrangler["assets"]["binding"] == "ASSETS"
+    assert "/*" in root_wrangler["assets"]["run_worker_first"]
+
+    assert web_wrangler["main"] == "./worker.mjs"
+    assert web_wrangler["assets"]["binding"] == "ASSETS"
+    assert "/*" in web_wrangler["assets"]["run_worker_first"]
+
+    headers_txt = (repo_root / "web" / "public" / "_headers").read_text(encoding="utf-8")
+    assert "/sitemap.xml" in headers_txt
+    assert "application/xml; charset=utf-8" in headers_txt
+
+    worker_path = repo_root / "web" / "worker.mjs"
+    assert worker_path.exists()
+
+    if shutil.which("node"):
+        script = f"""
+        import assert from 'node:assert/strict';
+        import worker from {json.dumps(worker_path.as_uri())};
+
+        const mockEnv = {{
+          ASSETS: {{
+            async fetch(req) {{
+              return new Response('ok:' + new URL(req.url).pathname, {{
+                status: 200,
+                headers: {{ 'Content-Type': 'text/html; charset=utf-8' }},
+              }});
+            }},
+          }},
+        }};
+
+        // 1. www HTTPS -> apex HTTPS 301
+        let res = await worker.fetch(new Request('https://www.datacentersinfo.com/regions/finland/?tab=1'), mockEnv);
+        assert.equal(res.status, 301);
+        assert.equal(res.headers.get('Location'), 'https://datacentersinfo.com/regions/finland/?tab=1');
+
+        // 2. apex HTTP -> apex HTTPS 301
+        res = await worker.fetch(new Request('http://datacentersinfo.com/about/'), mockEnv);
+        assert.equal(res.status, 301);
+        assert.equal(res.headers.get('Location'), 'https://datacentersinfo.com/about/');
+
+        // 3. www HTTP -> apex HTTPS 301 with collapsed leading slashes
+        res = await worker.fetch(new Request('http://www.datacentersinfo.com//regions/'), mockEnv);
+        assert.equal(res.status, 301);
+        assert.equal(res.headers.get('Location'), 'https://datacentersinfo.com/regions/');
+
+        // 4. Canonical apex serves asset with OWASP headers and no X-Robots-Tag noindex
+        res = await worker.fetch(new Request('https://datacentersinfo.com/regions/finland/'), mockEnv);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('X-Frame-Options'), 'DENY');
+        assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+        assert.match(res.headers.get('Content-Security-Policy') || '', /default-src 'self'/);
+        assert.equal(res.headers.get('X-Robots-Tag'), null);
+
+        // 5. sitemap.xml gets explicit XML Content-Type
+        res = await worker.fetch(new Request('https://datacentersinfo.com/sitemap.xml'), mockEnv);
+        assert.equal(res.headers.get('Content-Type'), 'application/xml; charset=utf-8');
+
+        // 6. og-card.png keeps cross-origin CORP
+        res = await worker.fetch(new Request('https://datacentersinfo.com/og-card.png'), mockEnv);
+        assert.equal(res.headers.get('Cross-Origin-Resource-Policy'), 'cross-origin');
+
+        // 7. *.workers.dev preview URLs do not redirect and send X-Robots-Tag: noindex, nofollow
+        res = await worker.fetch(new Request('https://pr-17-us-datacenter-atlas.example.workers.dev/'), mockEnv);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+        """
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"Worker test failed: {proc.stderr}"
+
+
