@@ -1,8 +1,11 @@
 {
   "name": "us-datacenter-atlas",
+  "main": "./worker.mjs",
   "compatibility_date": "2026-12-11",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/assets/*", "!/data/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
