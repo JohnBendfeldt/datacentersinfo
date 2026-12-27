@@ -597,6 +597,143 @@ def test_cloudflare_worker_canonical_redirects_and_security_headers():
         res = await worker.fetch(new Request('https://pr-17-us-datacenter-atlas.example.workers.dev/'), mockEnv);
         assert.equal(res.status, 200);
         assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+
+        const VALID_TOKEN = '0123456789abcdef0123456789abcdef';
+        const EXPECTED_SNIPPET = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${{JSON.stringify({{ token: VALID_TOKEN }})}}'></script>`;
+        const htmlBody = '<html><body><h1>Atlas</h1></body></html>';
+
+        const makeEnv = (token, handler) => ({{
+          ...(token !== undefined ? {{ CF_WEB_ANALYTICS_TOKEN: token }} : {{}}),
+          ASSETS: {{
+            async fetch(req) {{
+              if (handler) return handler(req);
+              return new Response(htmlBody, {{
+                status: 200,
+                headers: {{
+                  'Content-Type': 'text/html; charset=utf-8',
+                  'Content-Length': String(htmlBody.length),
+                }},
+              }});
+            }},
+          }},
+        }});
+
+        // 8. Unset token: no beacon injected
+        res = await worker.fetch(new Request('https://datacentersinfo.com/'), makeEnv(undefined));
+        assert.equal(res.status, 200);
+        assert.equal((await res.text()).includes('cloudflareinsights.com/beacon.min.js'), false);
+
+        // 9. Valid token on canonical apex GET 200 HTML injects beacon before </body> and strips Content-Length
+        res = await worker.fetch(new Request('https://datacentersinfo.com/'), makeEnv(VALID_TOKEN));
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('Content-Length'), null);
+        const csp = res.headers.get('Content-Security-Policy') || '';
+        assert.match(csp, /https:\\/\\/static\\.cloudflareinsights\\.com/);
+        assert.match(csp, /https:\\/\\/cloudflareinsights\\.com/);
+        assert.equal(await res.text(), `<html><body><h1>Atlas</h1>${{EXPECTED_SNIPPET}}</body></html>`);
+
+        // 10. Preview *.workers.dev host with valid token does NOT inject beacon and keeps noindex
+        res = await worker.fetch(
+          new Request('https://pr-17-us-datacenter-atlas.example.workers.dev/'),
+          makeEnv(VALID_TOKEN),
+        );
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+        assert.equal((await res.text()).includes('cloudflareinsights.com/beacon.min.js'), false);
+
+        // 11. Non-HTML responses (/sitemap.xml and JSON asset) are NOT modified
+        res = await worker.fetch(
+          new Request('https://datacentersinfo.com/sitemap.xml'),
+          makeEnv(VALID_TOKEN, () => new Response('<urlset></urlset>', {{
+            status: 200,
+            headers: {{ 'Content-Type': 'application/xml; charset=utf-8' }},
+          }})),
+        );
+        assert.equal(await res.text(), '<urlset></urlset>');
+
+        res = await worker.fetch(
+          new Request('https://datacentersinfo.com/data/metadata.json'),
+          makeEnv(VALID_TOKEN, () => new Response('{{"ok":true}}', {{
+            status: 200,
+            headers: {{ 'Content-Type': 'application/json' }},
+          }})),
+        );
+        assert.equal(await res.text(), '{{"ok":true}}');
+
+        // 12. HEAD request and non-200 (404) HTML response with valid token do NOT inject beacon
+        res = await worker.fetch(
+          new Request('https://datacentersinfo.com/', {{ method: 'HEAD' }}),
+          makeEnv(VALID_TOKEN, () => new Response(null, {{
+            status: 200,
+            headers: {{ 'Content-Type': 'text/html; charset=utf-8' }},
+          }})),
+        );
+        assert.equal(res.status, 200);
+        assert.equal(await res.text(), '');
+
+        res = await worker.fetch(
+          new Request('https://datacentersinfo.com/missing/'),
+          makeEnv(VALID_TOKEN, () => new Response('<html><body>404</body></html>', {{
+            status: 404,
+            headers: {{ 'Content-Type': 'text/html; charset=utf-8' }},
+          }})),
+        );
+        assert.equal(res.status, 404);
+        assert.equal((await res.text()).includes('cloudflareinsights.com/beacon.min.js'), false);
+
+        // 13. Invalid or malicious tokens are rejected with no injection
+        for (const badToken of ['bad"><script>alert(1)</script>', '   ']) {{
+          res = await worker.fetch(new Request('https://datacentersinfo.com/'), makeEnv(badToken));
+          assert.equal((await res.text()).includes('cloudflareinsights.com/beacon.min.js'), false);
+        }}
+
+        // 14. Duplicate guard: existing beacon script is not injected a second time
+        const existingHtml = `<html><body><h1>Atlas</h1>${{EXPECTED_SNIPPET}}</body></html>`;
+        res = await worker.fetch(
+          new Request('https://datacentersinfo.com/'),
+          makeEnv(VALID_TOKEN, () => new Response(existingHtml, {{
+            status: 200,
+            headers: {{ 'Content-Type': 'text/html; charset=utf-8' }},
+          }})),
+        );
+        const dupBody = await res.text();
+        assert.equal(dupBody.split('cloudflareinsights.com/beacon.min.js').length - 1, 1);
+
+        // 15. HTMLRewriter code path (Cloudflare Workers runtime)
+        let beforeCalls = [];
+        const registered = [];
+        globalThis.HTMLRewriter = class MockHTMLRewriter {{
+          on(selector, handlers) {{
+            registered.push({{ selector, handlers }});
+            return this;
+          }}
+          transform(response) {{
+            const scriptHandler = registered.find((r) => r.selector === 'script[src]');
+            const bodyHandler = registered.find((r) => r.selector === 'body');
+            assert.ok(scriptHandler, 'Expected script[src] handler');
+            assert.ok(bodyHandler, 'Expected body handler');
+            scriptHandler.handlers.element({{ getAttribute: () => '/src/main.tsx' }});
+            let endTagCallback = null;
+            bodyHandler.handlers.element({{
+              onEndTag(cb) {{ endTagCallback = cb; }},
+              append() {{ assert.fail('Should prefer onEndTag over append'); }},
+            }});
+            assert.equal(typeof endTagCallback, 'function');
+            endTagCallback({{
+              before(html, opts) {{
+                beforeCalls.push({{ html, opts }});
+              }},
+            }});
+            return response;
+          }}
+        }};
+        try {{
+          res = await worker.fetch(new Request('https://datacentersinfo.com/'), makeEnv(VALID_TOKEN));
+          assert.equal(res.status, 200);
+          assert.deepEqual(beforeCalls, [{{ html: EXPECTED_SNIPPET, opts: {{ html: true }} }}]);
+        }} finally {{
+          delete globalThis.HTMLRewriter;
+        }}
         """
         proc = subprocess.run(
             ["node", "--input-type=module", "-e", script],
